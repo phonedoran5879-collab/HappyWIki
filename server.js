@@ -1,0 +1,103 @@
+// 승인제 공유 위키 서버 (Node 18+, 외부 패키지 없음). 저장: data/db.json, 사진: data/uploads/
+const http=require("http"),fs=require("fs"),path=require("path"),crypto=require("crypto");
+const PORT=process.env.PORT||3000,DIR=process.env.DATA_DIR||path.join(__dirname,"data"),UP=path.join(DIR,"uploads"),DBF=path.join(DIR,"db.json");
+if(!(process.env.UPSTASH_REDIS_REST_URL&&process.env.UPSTASH_REDIS_REST_TOKEN))fs.mkdirSync(UP,{recursive:true});
+// 저장소: UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN 이 있으면 Upstash Redis(무료 호스팅용), 없으면 data 폴더
+const RURL=process.env.UPSTASH_REDIS_REST_URL,RTOK=process.env.UPSTASH_REDIS_REST_TOKEN,REMOTE=!!(RURL&&RTOK);
+const rcmd=async a=>{const r=await fetch(RURL,{method:"POST",headers:{Authorization:"Bearer "+RTOK,"Content-Type":"application/json"},body:JSON.stringify(a)});const j=await r.json().catch(()=>({}));if(!r.ok||j.error)throw new Error(j.error||"redis "+r.status);return j.result};
+let db={pages:{},revs:{}},ADMIN_PW="";
+async function load(){
+  if(REMOTE){const s=await rcmd(["GET","wiki:db"]);if(s)db=JSON.parse(s)}
+  else{try{db=JSON.parse(fs.readFileSync(DBF,"utf8"))}catch{}}
+  db.settings=db.settings||{name:"행복한 서버 위키"};db.pending=db.pending||[];db.tokens=db.tokens||[];
+  ADMIN_PW=process.env.ADMIN_PASSWORD||(db.settings.adminPw=db.settings.adminPw||crypto.randomBytes(4).toString("hex"))}
+const flush=()=>{const s=JSON.stringify(db);if(REMOTE)return rcmd(["SET","wiki:db",s]);return new Promise(ok=>fs.writeFile(DBF+".tmp",s,e=>{if(!e)fs.rename(DBF+".tmp",DBF,()=>ok());else ok()}))};
+let tm,ver=1,saving=Promise.resolve();
+function persist(){clearTimeout(tm);tm=setTimeout(()=>{saving=saving.then(flush).catch(e=>{console.error("저장 실패:",e.message);setTimeout(persist,5000)})},300)}
+const imgCache=new Map();
+process.on("SIGTERM",async()=>{clearTimeout(tm);try{await saving;await flush()}catch{}process.exit(0)});
+const list=()=>Object.entries(db.pages).map(([id,p])=>({id,...p}));
+const body=(req,max)=>new Promise((ok,no)=>{const c=[];let n=0;req.on("data",d=>{n+=d.length;if(n>max){no(new Error("too big"));req.destroy()}else c.push(d)});req.on("end",()=>ok(Buffer.concat(c)));req.on("error",no)});
+const json=async(req,max)=>JSON.parse((await body(req,max)).toString()||"{}");
+const MIME={".png":"image/png",".jpg":"image/jpeg",".gif":"image/gif",".webp":"image/webp"};
+const EXT={"image/png":".png","image/jpeg":".jpg","image/gif":".gif","image/webp":".webp"};
+const send=(res,code,obj)=>{res.writeHead(code,{"Content-Type":"application/json"});res.end(JSON.stringify(obj))};
+const str=(v,n)=>String(v==null?"":v).slice(0,n);
+const isAdmin=req=>!!req.headers["x-admin"]&&db.tokens.includes(req.headers["x-admin"]);
+const cid=req=>str(req.headers["x-client"],40);
+const fails={};
+function addPending(req,p){const c=cid(req),now=Date.now(),i=db.pending.findIndex(x=>x.cid===c&&x.type===p.type&&x.pageId===p.pageId);
+  if(i>=0)Object.assign(db.pending[i],p,{t:now});else db.pending.push(Object.assign({id:crypto.randomBytes(5).toString("hex"),cid:c,t:now},p));
+  if(db.pending.length>300)db.pending.shift();persist();ver++}
+function applyPage(id,d){const old=db.pages[id],now=Date.now(),n=Object.assign({},old||{created:now});
+  if(d.title!==undefined)n.title=str(d.title,200);if(d.html!==undefined)n.html=str(d.html,1e6);n.updated=now;
+  if(n.title===undefined)n.title="새 문서";if(n.html===undefined)n.html="";db.pages[id]=n}
+const taken=(id,t)=>Object.entries(db.pages).some(([k,p])=>k!==id&&(p.title||"").trim().toLowerCase()===String(t).trim().toLowerCase());
+const server=http.createServer(async(req,res)=>{
+  try{
+    if(!ready){res.writeHead(503,{"Content-Type":"text/plain; charset=utf-8"});return res.end("위키 저장소(Upstash)에 연결하지 못했어요.\n오류: "+(loadErr||"연결 중…")+"\nRender의 Environment에서 UPSTASH_REDIS_REST_URL(https://로 시작)과 UPSTASH_REDIS_REST_TOKEN 값을 확인하세요.")}
+    const p=new URL(req.url,"http://x").pathname,ad=isAdmin(req);
+    res.setHeader("X-Content-Type-Options","nosniff");
+    if(req.method==="GET"&&!p.startsWith("/api/")&&!p.startsWith("/uploads/")){
+      res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Content-Security-Policy":"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'"});
+      return fs.createReadStream(path.join(__dirname,"public","index.html")).pipe(res)}
+    if(p.startsWith("/uploads/")){const f=path.basename(p),ext=path.extname(f);if(!MIME[ext]||!/^[a-f0-9]{16}\.[a-z]+$/.test(f))return send(res,404,{});
+      const h={"Content-Type":MIME[ext],"Cache-Control":"public,max-age=31536000,immutable"};
+      if(REMOTE){let buf=imgCache.get(f);if(!buf){const b64=await rcmd(["GET","wiki:img:"+f]);if(!b64)return send(res,404,{});buf=Buffer.from(b64,"base64");if(imgCache.size>40)imgCache.delete(imgCache.keys().next().value);imgCache.set(f,buf)}
+        res.writeHead(200,h);return res.end(buf)}
+      res.writeHead(200,h);return fs.createReadStream(path.join(UP,f)).on("error",()=>res.end()).pipe(res)}
+    if(p==="/api/state"){const q=+new URL(req.url,"http://x").searchParams.get("v"),c=cid(req);res.setHeader("Cache-Control","no-store");
+      if(q===ver)return send(res,200,{ver,admin:ad});
+      return send(res,200,{ver,admin:ad,pages:list(),name:db.settings.name,pending:ad?db.pending.map(({cid,...r})=>r):[],mine:ad?[]:db.pending.filter(x=>x.cid===c).map(({cid,...r})=>r)})}
+    if(p==="/api/login"&&req.method==="POST"){
+      const ip=str(req.headers["cf-connecting-ip"]||req.headers["x-forwarded-for"]||req.socket.remoteAddress,80).split(",")[0],f=fails[ip]||{n:0,t:0};
+      if(Date.now()-f.t>6e5)f.n=0;if(f.n>=5)return send(res,429,{error:"later"});
+      const d=await json(req,1e4);
+      if(String(d.pw)===ADMIN_PW){const tk=crypto.randomBytes(16).toString("hex");db.tokens=db.tokens.concat(tk).slice(-20);persist();return send(res,200,{token:tk})}
+      f.n++;f.t=Date.now();fails[ip]=f;return send(res,401,{error:"wrong"})}
+    if(p==="/api/logout"&&req.method==="POST"){db.tokens=db.tokens.filter(t=>t!==req.headers["x-admin"]);persist();return send(res,200,{})}
+    if(p==="/api/upload"&&req.method==="POST"){
+      const ext=EXT[(req.headers["content-type"]||"").split(";")[0]];if(!ext)return send(res,415,{error:"image only"});
+      const n=crypto.randomBytes(8).toString("hex")+ext,buf=await body(req,REMOTE?6e6:15e6);
+      if(REMOTE)await rcmd(["SET","wiki:img:"+n,buf.toString("base64")]);else fs.writeFileSync(path.join(UP,n),buf);
+      return send(res,200,{url:"/uploads/"+n})}
+    if(p==="/api/settings"&&req.method==="PUT"){const n=str((await json(req,1e4)).name,40).trim();if(!n)return send(res,400,{error:"empty"});
+      if(ad){db.settings.name=n;persist();ver++;return send(res,200,{name:n})}
+      addPending(req,{type:"name",name:n});return send(res,202,{pending:true})}
+    let m=p.match(/^\/api\/pending\/([a-f0-9]{1,20})\/(approve|reject)$/);
+    if(m&&req.method==="POST"){if(!ad)return send(res,401,{});
+      const i=db.pending.findIndex(x=>x.id===m[1]);if(i<0)return send(res,404,{});const q=db.pending[i];
+      if(m[2]==="approve"){
+        if(q.type==="name")db.settings.name=q.name;
+        else if(q.type==="delete"){delete db.pages[q.pageId];delete db.revs[q.pageId];db.pending=db.pending.filter(x=>x.pageId!==q.pageId||x.id===q.id)}
+        else{if(taken(q.pageId,q.title))return send(res,409,{error:"title"});
+          if(q.type==="edit"&&!db.pages[q.pageId])return send(res,404,{error:"gone"});
+          const old=db.pages[q.pageId];
+          if(old){const r=db.revs[q.pageId]=db.revs[q.pageId]||[];r.unshift({id:String(Date.now()),title:old.title,html:old.html,t:Date.now()});r.length=Math.min(r.length,30)}
+          applyPage(q.pageId,q)}}
+      db.pending=db.pending.filter(x=>x.id!==q.id);persist();ver++;return send(res,200,{})}
+    m=p.match(/^\/api\/pages\/([A-Za-z0-9-]{1,40})$/);
+    if(m){const id=m[1],c=cid(req),old=db.pages[id],pc=db.pending.find(x=>x.type==="create"&&x.pageId===id&&x.cid===c);
+      if(req.method==="DELETE"){
+        if(ad){delete db.pages[id];delete db.revs[id];db.pending=db.pending.filter(x=>x.pageId!==id);persist();ver++;return send(res,200,{})}
+        if(pc){db.pending=db.pending.filter(x=>x!==pc);persist();ver++;return send(res,202,{pending:true})}
+        if(!old)return send(res,404,{});addPending(req,{type:"delete",pageId:id,title:old.title});return send(res,202,{pending:true})}
+      if(req.method==="PUT"||req.method==="PATCH"){const d=await json(req,2e6);
+        if(req.method==="PATCH"&&!old&&!(pc&&!ad))return send(res,404,{});
+        if(ad){applyPage(id,d);persist();ver++;return send(res,200,{id})}
+        const base=pc||old||{},rec={type:(old&&!pc)?"edit":"create",pageId:id,
+          title:str(d.title!==undefined?d.title:base.title,200),html:str(d.html!==undefined?d.html:base.html,1e6)};
+        if(rec.type==="edit")rec.oldTitle=old.title;
+        addPending(req,rec);return send(res,202,{pending:true,id})}}
+    m=p.match(/^\/api\/revs\/([A-Za-z0-9-]{1,40})$/);
+    if(m){const id=m[1];
+      if(req.method==="GET")return send(res,200,db.revs[id]||[]);
+      if(req.method==="POST"){if(!ad)return send(res,200,{});const d=await json(req,2e6);
+        (db.revs[id]=db.revs[id]||[]).unshift({id:String(Date.now()),title:str(d.title,200),html:str(d.html,1e6),t:Date.now()});
+        db.revs[id].length=Math.min(db.revs[id].length,30);persist();return send(res,200,{})}}
+    send(res,404,{error:"not found"})
+  }catch(e){try{send(res,400,{error:String(e.message)})}catch{}}
+});
+let ready=false,loadErr="";
+server.listen(PORT,"0.0.0.0",()=>console.log("서버 시작: 포트 "+PORT+(REMOTE?" (Upstash 저장소 사용)":" (data 폴더 사용)")));
+(function boot(){load().then(()=>{ready=true;loadErr="";console.log("저장소 연결 완료, 위키 준비됨");console.log(process.env.ADMIN_PASSWORD?"관리자 비밀번호: ADMIN_PASSWORD 환경변수 값":"관리자 비밀번호: "+ADMIN_PW)}).catch(e=>{loadErr=e.message;console.error("저장소 연결 실패:",e.message,"— UPSTASH_REDIS_REST_URL / TOKEN 값을 확인하세요. 5초 후 재시도");setTimeout(boot,5000)})})();
