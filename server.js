@@ -15,6 +15,7 @@ const flush=()=>{const s=JSON.stringify(db);if(REMOTE)return rcmd(["SET","wiki:d
 let tm,ver=1,saving=Promise.resolve();
 function persist(){clearTimeout(tm);tm=setTimeout(()=>{saving=saving.then(flush).catch(e=>{console.error("저장 실패:",e.message);setTimeout(persist,5000)})},300)}
 const imgCache=new Map();
+process.on("uncaughtException",e=>console.error("오류:",e.message));
 process.on("SIGTERM",async()=>{clearTimeout(tm);try{await saving;await flush()}catch{}process.exit(0)});
 const list=()=>Object.entries(db.pages).map(([id,p])=>({id,...p}));
 const body=(req,max)=>new Promise((ok,no)=>{const c=[];let n=0;req.on("data",d=>{n+=d.length;if(n>max){no(new Error("too big"));req.destroy()}else c.push(d)});req.on("end",()=>ok(Buffer.concat(c)));req.on("error",no)});
@@ -40,7 +41,9 @@ const server=http.createServer(async(req,res)=>{
     res.setHeader("X-Content-Type-Options","nosniff");
     if(req.method==="GET"&&!p.startsWith("/api/")&&!p.startsWith("/uploads/")){
       res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Content-Security-Policy":"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'"});
-      return fs.createReadStream(path.join(__dirname,"public","index.html")).pipe(res)}
+      const f=[path.join(__dirname,"index.html"),path.join(__dirname,"public","index.html")].find(x=>fs.existsSync(x));
+      if(!f){res.end("index.html 파일을 찾지 못했어요. GitHub 저장소 맨 위에 index.html(또는 public/index.html)이 올라가 있는지 확인하세요.");return}
+      return fs.createReadStream(f).on("error",()=>res.end()).pipe(res)}
     if(p.startsWith("/uploads/")){const f=path.basename(p),ext=path.extname(f);if(!MIME[ext]||!/^[a-f0-9]{16}\.[a-z]+$/.test(f))return send(res,404,{});
       const h={"Content-Type":MIME[ext],"Cache-Control":"public,max-age=31536000,immutable"};
       if(REMOTE){let buf=imgCache.get(f);if(!buf){const b64=await rcmd(["GET","wiki:img:"+f]);if(!b64)return send(res,404,{});buf=Buffer.from(b64,"base64");if(imgCache.size>40)imgCache.delete(imgCache.keys().next().value);imgCache.set(f,buf)}
