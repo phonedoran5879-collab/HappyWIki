@@ -5,18 +5,50 @@ if(!(process.env.UPSTASH_REDIS_REST_URL&&process.env.UPSTASH_REDIS_REST_TOKEN))f
 // 저장소: UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN 이 있으면 Upstash Redis(무료 호스팅용), 없으면 data 폴더
 const RURL=process.env.UPSTASH_REDIS_REST_URL,RTOK=process.env.UPSTASH_REDIS_REST_TOKEN,REMOTE=!!(RURL&&RTOK);
 const rcmd=async a=>{const r=await fetch(RURL,{method:"POST",headers:{Authorization:"Bearer "+RTOK,"Content-Type":"application/json"},body:JSON.stringify(a)});const j=await r.json().catch(()=>({}));if(!r.ok||j.error)throw new Error(j.error||"redis "+r.status);return j.result};
+// 실시간 백업: BACKUP_REPO(예: 내아이디/happy-wiki-data) + BACKUP_TOKEN 이 있으면 GitHub 비공개 저장소에 계속 백업/복원
+const BREPO=process.env.BACKUP_REPO,BTOK=process.env.BACKUP_TOKEN,BBR=process.env.BACKUP_BRANCH||"main",GHAPI=process.env.GH_API||"https://api.github.com",BACKUP=!REMOTE&&!!(BREPO&&BTOK);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const gh=(m,p,b,raw)=>fetch(GHAPI+"/repos/"+BREPO+"/contents/"+p+(m==="GET"?"?ref="+encodeURIComponent(BBR):""),{method:m,headers:{Authorization:"Bearer "+BTOK,Accept:raw?"application/vnd.github.raw+json":"application/vnd.github+json","User-Agent":"happy-wiki-backup","X-GitHub-Api-Version":"2022-11-28"},body:b?JSON.stringify(b):undefined});
+const shas={};
+async function ghPut(p,buf){
+  for(let i=0;i<3;i++){
+    const r=await gh("PUT",p,{message:"backup "+new Date().toISOString(),content:buf.toString("base64"),branch:BBR,sha:shas[p]});
+    if(r.ok){shas[p]=(await r.json()).content.sha;return}
+    if(r.status===409||r.status===422){const g=await gh("GET",p);shas[p]=g.ok?(await g.json()).sha:undefined;continue}
+    throw new Error("GitHub "+r.status+(r.status===401||r.status===403||r.status===404?" (토큰/저장소 권한 확인)":""))}
+  throw new Error("GitHub 충돌")}
+let bDirty=false,bBusy=false,bLast="",bNext=0,bErr=0,bTimer=null,bOk=0;const imgQ=[];
+function snapshot(){const x=JSON.parse(JSON.stringify(db));x.tokens=[];if(x.settings)delete x.settings.adminPw;return JSON.stringify(x)}
+function kick(){if(!BACKUP||bTimer||bBusy)return;bTimer=setTimeout(run,Math.max(1500,bNext-Date.now()))}
+async function run(){bTimer=null;if(bBusy)return;bBusy=true;
+  try{
+    while(imgQ.length){await ghPut("uploads/"+imgQ[0].n,imgQ[0].buf);imgQ.shift()}
+    if(bDirty){bDirty=false;const s=snapshot();if(s!==bLast){await ghPut("db.json",Buffer.from(s));bLast=s;bOk=Date.now()}}
+    bErr=0;bNext=Date.now()+8000}
+  catch(e){console.error("백업 실패(자동 재시도):",e.message);bDirty=true;bErr=Math.min((bErr||8000)*2,300000);bNext=Date.now()+bErr}
+  bBusy=false;if(bDirty||imgQ.length)kick()}
+function backupSoon(){if(BACKUP){bDirty=true;kick()}}
+async function drain(){if(!BACKUP)return;clearTimeout(bTimer);bTimer=null;bDirty=true;for(let i=0;i<30&&(bBusy||bDirty||imgQ.length);i++){if(bBusy)await sleep(300);else{const e0=bErr;await run();if(bErr&&bErr!==e0||bErr)await sleep(500)}}}
+async function restoreBackup(){
+  const r=await gh("GET","db.json",null,true);
+  if(r.status===404)return null;
+  if(!r.ok)throw new Error("GitHub 백업 읽기 실패 "+r.status+" (BACKUP_REPO/BACKUP_TOKEN 확인)");
+  const t=await r.text();JSON.parse(t);return t}
 let db={pages:{},revs:{}},ADMIN_PW="";
 async function load(){
   if(REMOTE){const s=await rcmd(["GET","wiki:db"]);if(s)db=JSON.parse(s)}
-  else{try{db=JSON.parse(fs.readFileSync(DBF,"utf8"))}catch{}}
+  else{
+    let got=false;
+    if(BACKUP){const t=await restoreBackup();if(t){db=JSON.parse(t);got=true;bLast=t;console.log("GitHub 백업에서 복원했어요 (문서 "+Object.keys(db.pages||{}).length+"개)")}}
+    if(!got){try{db=JSON.parse(fs.readFileSync(DBF,"utf8"))}catch{}}}
   db.settings=db.settings||{name:"행복한 서버 위키"};db.pending=db.pending||[];db.tokens=db.tokens||[];
   ADMIN_PW=process.env.ADMIN_PASSWORD||(db.settings.adminPw=db.settings.adminPw||crypto.randomBytes(4).toString("hex"))}
 const flush=()=>{const s=JSON.stringify(db);if(REMOTE)return rcmd(["SET","wiki:db",s]);return new Promise(ok=>fs.writeFile(DBF+".tmp",s,e=>{if(!e)fs.rename(DBF+".tmp",DBF,()=>ok());else ok()}))};
 let tm,ver=1,saving=Promise.resolve();
-function persist(){clearTimeout(tm);tm=setTimeout(()=>{saving=saving.then(flush).catch(e=>{console.error("저장 실패:",e.message);setTimeout(persist,5000)})},300)}
+function persist(){backupSoon();clearTimeout(tm);tm=setTimeout(()=>{saving=saving.then(flush).catch(e=>{console.error("저장 실패:",e.message);setTimeout(persist,5000)})},300)}
 const imgCache=new Map();
 process.on("uncaughtException",e=>console.error("오류:",e.message));
-process.on("SIGTERM",async()=>{clearTimeout(tm);try{await saving;await flush()}catch{}process.exit(0)});
+process.on("SIGTERM",async()=>{clearTimeout(tm);try{await saving;await flush();await Promise.race([drain(),sleep(20000)])}catch{}process.exit(0)});
 const list=()=>Object.entries(db.pages).map(([id,p])=>({id,...p}));
 const body=(req,max)=>new Promise((ok,no)=>{const c=[];let n=0;req.on("data",d=>{n+=d.length;if(n>max){no(new Error("too big"));req.destroy()}else c.push(d)});req.on("end",()=>ok(Buffer.concat(c)));req.on("error",no)});
 const json=async(req,max)=>JSON.parse((await body(req,max)).toString()||"{}");
@@ -48,7 +80,9 @@ const server=http.createServer(async(req,res)=>{
       const h={"Content-Type":MIME[ext],"Cache-Control":"public,max-age=31536000,immutable"};
       if(REMOTE){let buf=imgCache.get(f);if(!buf){const b64=await rcmd(["GET","wiki:img:"+f]);if(!b64)return send(res,404,{});buf=Buffer.from(b64,"base64");if(imgCache.size>40)imgCache.delete(imgCache.keys().next().value);imgCache.set(f,buf)}
         res.writeHead(200,h);return res.end(buf)}
-      res.writeHead(200,h);return fs.createReadStream(path.join(UP,f)).on("error",()=>res.end()).pipe(res)}
+      const fp=path.join(UP,f);
+      if(BACKUP&&!fs.existsSync(fp)){const r=await gh("GET","uploads/"+f,null,true);if(!r.ok)return send(res,404,{});fs.writeFileSync(fp,Buffer.from(await r.arrayBuffer()))}
+      res.writeHead(200,h);return fs.createReadStream(fp).on("error",()=>res.end()).pipe(res)}
     if(p==="/api/state"){const q=+new URL(req.url,"http://x").searchParams.get("v"),c=cid(req);res.setHeader("Cache-Control","no-store");
       if(q===ver)return send(res,200,{ver,admin:ad});
       return send(res,200,{ver,admin:ad,pages:list(),name:db.settings.name,pending:ad?db.pending.map(({cid,...r})=>r):[],mine:ad?[]:db.pending.filter(x=>x.cid===c).map(({cid,...r})=>r)})}
@@ -62,7 +96,7 @@ const server=http.createServer(async(req,res)=>{
     if(p==="/api/upload"&&req.method==="POST"){
       const ext=EXT[(req.headers["content-type"]||"").split(";")[0]];if(!ext)return send(res,415,{error:"image only"});
       const n=crypto.randomBytes(8).toString("hex")+ext,buf=await body(req,REMOTE?6e6:15e6);
-      if(REMOTE)await rcmd(["SET","wiki:img:"+n,buf.toString("base64")]);else fs.writeFileSync(path.join(UP,n),buf);
+      if(REMOTE)await rcmd(["SET","wiki:img:"+n,buf.toString("base64")]);else{fs.writeFileSync(path.join(UP,n),buf);if(BACKUP){imgQ.push({n,buf});kick()}}
       return send(res,200,{url:"/uploads/"+n})}
     if(p==="/api/settings"&&req.method==="PUT"){const n=str((await json(req,1e4)).name,40).trim();if(!n)return send(res,400,{error:"empty"});
       if(ad){db.settings.name=n;persist();ver++;return send(res,200,{name:n})}
@@ -102,5 +136,5 @@ const server=http.createServer(async(req,res)=>{
   }catch(e){try{send(res,400,{error:String(e.message)})}catch{}}
 });
 let ready=false,loadErr="";
-server.listen(PORT,"0.0.0.0",()=>console.log("서버 시작: 포트 "+PORT+(REMOTE?" (Upstash 저장소 사용)":" (data 폴더 사용)")));
+server.listen(PORT,"0.0.0.0",()=>console.log("서버 시작: 포트 "+PORT+(REMOTE?" (Upstash 저장소 사용)":" (data 폴더 사용)")+(BACKUP?" + GitHub 실시간 백업("+BREPO+")":" / 백업 꺼짐")));
 (function boot(){load().then(()=>{ready=true;loadErr="";console.log("저장소 연결 완료, 위키 준비됨");console.log(process.env.ADMIN_PASSWORD?"관리자 비밀번호: ADMIN_PASSWORD 환경변수 값":"관리자 비밀번호: "+ADMIN_PW)}).catch(e=>{loadErr=e.message;console.error("저장소 연결 실패:",e.message,"— UPSTASH_REDIS_REST_URL / TOKEN 값을 확인하세요. 5초 후 재시도");setTimeout(boot,5000)})})();

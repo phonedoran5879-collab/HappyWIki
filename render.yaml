@@ -8,3 +8,7 @@ services:
     envVars:
       - key: ADMIN_PASSWORD
         sync: false
+      - key: BACKUP_REPO
+        sync: false
+      - key: BACKUP_TOKEN
+        sync: false

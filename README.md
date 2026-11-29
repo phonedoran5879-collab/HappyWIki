@@ -29,3 +29,8 @@ node server.js        # http://localhost:3000  (Node 18 이상)
 ## Render 무료 (Upstash 없이)
 환경변수는 `ADMIN_PASSWORD` 하나만 설정하면 됩니다. 문서와 사진은 서버 파일(data 폴더)에 저장됩니다.
 **주의:** Render 무료 플랜은 디스크가 없어서, 서버가 잠들었다 깨어나거나 재배포·재시작되면 문서와 사진이 초기화됩니다. 영구 보관하려면 유료 플랜 + Disk(`DATA_DIR`을 Disk 경로로 설정), 또는 `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` 설정(무료 Redis 저장)을 사용하세요.
+
+## 실시간 백업 (GitHub 비공개 저장소)
+환경변수 `BACKUP_REPO`(예: `내아이디/happy-wiki-data`)와 `BACKUP_TOKEN`(해당 저장소 Contents 읽기/쓰기 권한 토큰)을 넣으면,
+문서가 바뀔 때마다 몇 초 안에 그 저장소에 자동 백업하고, 서버가 초기화된 뒤 켜질 때 자동으로 복원합니다. 사진은 처음 열릴 때 복원됩니다.
+백업 저장소는 반드시 **Private** 로 만들고, 위키 코드 저장소와는 **다른 저장소**를 쓰세요(같은 저장소에 쓰면 재배포가 반복됩니다).
