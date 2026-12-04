@@ -398,7 +398,7 @@ function rankSide(){
 function drawRank(){var el=$("rc");if(!brank){el.innerHTML="<h3>🏆 이달의 랭킹</h3><span class=\"st\">불러오는 중…</span>";return}
  el.innerHTML="<h3>🏆 이번 달 마추 TOP ("+esc(brank.month)+")</h3>"+(brank.top.length?brank.top.map(function(x,i){return'<a class="rk" href="/board/'+x.no+'" data-nav="/board/'+x.no+'"><span><b>'+(i+1)+"</b>"+esc(x.title)+"</span><span>🏅 "+x.n+"</span></a>"}).join(""):'<span class="st">아직 추천받은 글이 없어요</span>')
   +'<h3 class="rkh">👑 이달의 게시물</h3>'+(brank.hall.length?brank.hall.map(function(x){return'<a class="rk" href="/board/'+x.no+'" data-nav="/board/'+x.no+'"><span>'+esc(x.month)+" · "+esc(x.title)+"</span><span>🏅 "+x.n+"</span></a>"}).join(""):'<span class="st">매달 추천을 가장 많이 받은 글이 선정돼요</span>')
-  +'<div class="st" style="margin-top:8px">한 달(1일~말일) 동안 받은 점수(마추 +1, 법추 −1, 역추 −2)로 결정돼요</div>'}
+  +'<div class="st" style="margin-top:8px">한 달(1일~말일) 동안 받은 점수(마추 +1, 법추 −1)로 결정돼요</div>'}
 function bList(soft){var v=view;
  bapi("GET","/api/board/list?page="+v.page+"&sort="+v.sort+"&q="+encodeURIComponent(v.q)).then(function(r){
   if(view!==v)return;if(r.s!==200){mn.innerHTML='<div class="empty">게시판을 불러오지 못했어요.</div>';return}
@@ -424,8 +424,8 @@ function cImg(f){if(!f)return;if(!/^image\/(png|jpe?g|gif|webp)$/i.test(f.type))
  .then(function(){var b2=document.querySelector('[data-b="cimg"]');if(b2)b2.textContent="🖼 사진"})}
 function cmtOrder(a){var roots=a.filter(function(k){return!k.par}),out=[];roots.forEach(function(r){out.push(r);a.filter(function(k){return k.par===r.id}).sort(function(x,y){return x.id-y.id}).forEach(function(k){out.push(k)})});return out}
 function bDyn(p){var cr=p.crown.length?'<div class="bcr">👑 <b>이달의 게시물</b> 선정 · '+p.crown.map(esc).join(", ")+"</div>":"";
- return cr+'<div class="lk vt">'+["m","b","r"].map(function(t){return'<button class="vb'+(p.my===t?" on":"")+(t==="r"?" rev":"")+'" data-b="like" data-t="'+t+'"'+(p.mine?" disabled":"")+'><img src="'+VI[t]+'" alt=""><span>'+VN[t]+"</span><b>"+p[t]+"</b></button>"}).join("")
-  +'<div class="st" style="margin-top:8px">'+(p.mine?"내가 쓴 글에는 투표할 수 없어요":p.my?"'"+VN[p.my]+"'을(를) 눌렀어요 · 같은 버튼을 다시 누르면 취소, 다른 버튼을 누르면 변경":"마추 +1 · 법추 −1 · 역추 −2 로 계산돼요")+"</div></div>"
+ return cr+'<div class="lk vt">'+["m","b"].map(function(t){return'<button class="vb'+(p.my===t?" on":"")+(t==="r"?" rev":"")+'" data-b="like" data-t="'+t+'"'+(p.mine?" disabled":"")+'><img src="'+VI[t]+'" alt=""><span>'+VN[t]+"</span><b>"+p[t]+"</b></button>"}).join("")
+  +'<div class="st" style="margin-top:8px">'+(p.mine?"내가 쓴 글에는 투표할 수 없어요":p.my?"'"+VN[p.my]+"'을(를) 눌렀어요 · 같은 버튼을 다시 누르면 취소, 다른 버튼을 누르면 변경":"마추 +1 · 법추 −1 로 계산돼요")+"</div></div>"
 +(p.can||!p.mine?'<div class="row" style="justify-content:flex-end">'+(!p.mine&&!isAdmin?'<button class="btn" data-rp="0">🚩 신고</button>':"")+(p.can?(p.mine||isAdmin?'<button class="btn" data-b="edit">✏️ 수정</button>':"")+'<button class="btn dng" data-b="del">'+(p.mine?"🗑 삭제":"🛡 운영자 강제 삭제")+"</button>":"")+"</div>":"")
   +'<div class="cms"><h4>댓글 '+p.cmts.length+"</h4>"+(cmtOrder(p.cmts).map(function(k){return'<div class="cmt'+(k.par?" rp":"")+(k.pin?" pin":"")+'"><div class="h">'+(k.pin?'<span class="pb">📌 배댓</span> ':"")+(k.par?"↳ ":"")+"<b>"+nm(k.nick,k.adm,k.mem,k.ipt)+"</b>"+(k.au?' <span class="aub">작성자</span>':"")+" · "+fmt(k.t)+' <button data-b="reply" data-id="'+(k.par||k.id)+'" data-n="'+esc(k.nick)+'">답글</button>'+(!k.par&&p.can?' <button data-b="cpin" data-id="'+k.id+'">'+(k.pin?"배댓 해제":"배댓 지정")+"</button>":"")+(!k.can?' <button data-rp="'+k.id+'">신고</button>':"")+(k.can?' <button data-b="cdel" data-id="'+k.id+'">삭제</button>':"")+'</div><div class="x cx" data-k="'+k.id+'"></div></div>'}).join("")||'<div class="st" style="padding:8px 4px">첫 댓글을 남겨 보세요</div>')+"</div>"}
 function bPost(soft){var v=view;

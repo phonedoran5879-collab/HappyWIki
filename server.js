@@ -44,7 +44,7 @@ async function load(){
     if(BACKUP){const t=await restoreBackup();if(t){db=JSON.parse(t);got=true;bLast=t;console.log("GitHub 백업에서 복원했어요 (문서 "+Object.keys(db.pages||{}).length+"개)")}}
     if(!got){try{db=JSON.parse(fs.readFileSync(DBF,"utf8"))}catch{}}}
   db.settings=db.settings||{name:"행복한 서버 위키"};db.pending=db.pending||[];db.tokens=db.tokens||[];db.users=db.users||{};
-  db.board=db.board||{};db.board.posts=db.board.posts||{};db.board.winners=db.board.winners||{};db.board.seq=db.board.seq||0;db.board.nicks=db.board.nicks||{};db.board.reports=db.board.reports||[];db.board.notes=db.board.notes||{};
+  db.board=db.board||{};db.board.posts=db.board.posts||{};db.board.winners=db.board.winners||{};db.board.seq=db.board.seq||0;db.board.nicks=db.board.nicks||{};for(const p of Object.values(db.board.posts))p.likes=p.likes.filter(l=>l[3]!=="r");db.board.reports=db.board.reports||[];db.board.notes=db.board.notes||{};
   if(!db.settings.salt)db.settings.salt=crypto.randomBytes(8).toString("hex");if(!db.settings.skey)db.settings.skey=crypto.randomBytes(24).toString("hex");
   ADMIN_PW=process.env.ADMIN_PASSWORD||(db.settings.adminPw=db.settings.adminPw||crypto.randomBytes(4).toString("hex"))}
 const flush=()=>{const s=JSON.stringify(db);if(REMOTE)return rcmd(["SET","wiki:db",s]);return new Promise(ok=>fs.writeFile(DBF+".tmp",s,e=>{if(!e)fs.rename(DBF+".tmp",DBF,()=>ok());else ok()}))};
@@ -106,7 +106,7 @@ function note(to,kind,x,nick,cd){if(!to)return;const L=db.board.notes[to]=db.boa
 const lastHit=new Map(),viewSeen=new Map();
 function tooSoon(k,ms){const n=Date.now(),l=lastHit.get(k)||0;if(n-l<ms)return true;lastHit.set(k,n);if(lastHit.size>8000)for(const[a,b]of lastHit)if(n-b>6e4)lastHit.delete(a);return false}
 const clean1=(v,n)=>str(v,n).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,"");
-const W={m:1,b:-1,r:-2};
+const W={m:1,b:-1};
 function monthRank(key){const out=[];
   for(const p of Object.values(db.board.posts)){const vs=p.likes.filter(l=>mkey(l[2])===key);const n=vs.reduce((a,l)=>a+W[l[3]||"m"],0);if(n>0)out.push({p,n,reach:Math.max(...vs.map(l=>l[2]))})}
   return out.sort((a,b)=>b.n-a.n||a.reach-b.reach)}
@@ -183,8 +183,8 @@ const server=http.createServer(async(req,res)=>{
     if(p.startsWith("/api/board/")){
       const B=db.board,c=cid(req),user=userOf(req),me=user?hsh("u"+user.id):c?hsh("c"+c):"",ip=hsh("i"+ipOf(req)),sub=p.slice(11),u=new URL(req.url,"http://x").searchParams;
       ensureWinners();const wn=winNos();
-      const nk=x=>B.nicks[x.o]||x.nick,cnt=(x,t)=>x.likes.filter(l=>(l[3]||"m")===t).length,score=x=>cnt(x,"m")-cnt(x,"b")-2*cnt(x,"r");
-      const item=x=>({no:x.no,title:x.title,nick:nk(x),adm:!!x.adm,mem:!!x.mem,ipt:x.mem||x.adm?"":(x.oip||"").slice(0,6),t:x.t,views:x.views||0,likes:score(x),m:cnt(x,"m"),b:cnt(x,"b"),r:cnt(x,"r"),cmt:x.cmts.length,notice:!!x.notice,img:x.text.includes("[img:"),crown:wn[x.no]||[]});
+      const nk=x=>B.nicks[x.o]||x.nick,cnt=(x,t)=>x.likes.filter(l=>(l[3]||"m")===t).length,score=x=>cnt(x,"m")-cnt(x,"b");
+      const item=x=>({no:x.no,title:x.title,nick:nk(x),adm:!!x.adm,mem:!!x.mem,ipt:x.mem||x.adm?"":(x.oip||"").slice(0,6),t:x.t,views:x.views||0,likes:score(x),m:cnt(x,"m"),b:cnt(x,"b"),cmt:x.cmts.length,notice:!!x.notice,img:x.text.includes("[img:"),crown:wn[x.no]||[]});
       const needL=()=>db.settings.needLogin&&!user&&!ad,LOGIN_ERR={error:"로그인이 필요해요. 오른쪽 위 '로그인'을 눌러 주세요",login:true};
       const nickOf=v=>user?user.nick:clean1(v,12).trim()||"ㅇㅇ",badNick=n=>!ad&&!user&&(/관리자|운영자|admin|👑/i.test(n)||Object.values(db.users).some(u=>u.nick.toLowerCase()===n.toLowerCase()));
       if(sub==="list"&&req.method==="GET"){
@@ -245,7 +245,7 @@ const server=http.createServer(async(req,res)=>{
           if(needL())return send(res,401,LOGIN_ERR);
           if(!c)return send(res,400,{error:"잘못된 요청이에요"});
           if(x.o===me)return send(res,403,{error:"내 글에는 투표할 수 없어요"});
-          const d=await json(req,500).catch(()=>({})),ty=["m","b","r"].includes(d.type)?d.type:"m";
+          const d=await json(req,500).catch(()=>({})),ty=["m","b"].includes(d.type)?d.type:"m";
           if(tooSoon("l"+me,700))return send(res,429,{error:"잠시 후 다시 시도하세요"});
           const ex=x.likes.findIndex(l=>l[0]===me);
           if(ex>=0){const was=x.likes[ex][3]||"m";x.likes.splice(ex,1);if(was!==ty){x.likes.push([me,ip,Date.now(),ty])}}
