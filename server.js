@@ -91,7 +91,7 @@ let bver=1,wMemo="";
 const hsh=x=>crypto.createHash("sha256").update((db.settings.salt||"")+x).digest("hex").slice(0,16);
 const ipOf=req=>str(req.headers["cf-connecting-ip"]||req.headers["x-forwarded-for"]||req.socket.remoteAddress,80).split(",")[0].trim();
 function claim(c,u){if(!c)return;const old=hsh("c"+c),nu=hsh("u"+u.id),B=db.board;if(old===nu)return;let ch=false;
-  for(const p of Object.values(B.posts)){if(p.o===old){p.o=nu;ch=true}for(const k of p.cmts)if(k.o===old){k.o=nu;ch=true}
+  for(const p of Object.values(B.posts)){if(p.o===old){p.o=nu;p.mem=true;ch=true}for(const k of p.cmts)if(k.o===old){k.o=nu;k.mem=true;ch=true}
     const dup=p.likes.some(l=>l[0]===nu);p.likes=p.likes.filter(l=>l[0]!==old||!dup);for(const l of p.likes)if(l[0]===old){l[0]=nu;ch=true}}
   delete B.nicks[old];B.nicks[nu]=u.nick;if(B.notes[old]){B.notes[nu]=(B.notes[nu]||[]).concat(B.notes[old]).sort((a,b)=>b.t-a.t).slice(0,50);delete B.notes[old];ch=true}if(ch)bver++;persist()}
 const REASONS=["욕설/비방","음란/불쾌","광고/스팸","도배","개인정보","기타"];
@@ -184,9 +184,9 @@ const server=http.createServer(async(req,res)=>{
       const B=db.board,c=cid(req),user=userOf(req),me=user?hsh("u"+user.id):c?hsh("c"+c):"",ip=hsh("i"+ipOf(req)),sub=p.slice(11),u=new URL(req.url,"http://x").searchParams;
       ensureWinners();const wn=winNos();
       const nk=x=>B.nicks[x.o]||x.nick,cnt=(x,t)=>x.likes.filter(l=>(l[3]||"m")===t).length,score=x=>cnt(x,"m")-cnt(x,"b")-2*cnt(x,"r");
-      const item=x=>({no:x.no,title:x.title,nick:nk(x),adm:!!x.adm,t:x.t,views:x.views||0,likes:score(x),m:cnt(x,"m"),b:cnt(x,"b"),r:cnt(x,"r"),cmt:x.cmts.length,notice:!!x.notice,img:x.text.includes("[img:"),crown:wn[x.no]||[]});
+      const item=x=>({no:x.no,title:x.title,nick:nk(x),adm:!!x.adm,mem:!!x.mem,ipt:x.mem||x.adm?"":(x.oip||"").slice(0,4),t:x.t,views:x.views||0,likes:score(x),m:cnt(x,"m"),b:cnt(x,"b"),r:cnt(x,"r"),cmt:x.cmts.length,notice:!!x.notice,img:x.text.includes("[img:"),crown:wn[x.no]||[]});
       const needL=()=>db.settings.needLogin&&!user&&!ad,LOGIN_ERR={error:"로그인이 필요해요. 오른쪽 위 '로그인'을 눌러 주세요",login:true};
-      const nickOf=v=>user?user.nick:clean1(v,12).trim()||"ㅇㅇ",badNick=n=>!ad&&!user&&/관리자|운영자|admin|👑/i.test(n);
+      const nickOf=v=>user?user.nick:clean1(v,12).trim()||"ㅇㅇ",badNick=n=>!ad&&!user&&(/관리자|운영자|admin|👑/i.test(n)||Object.values(db.users).some(u=>u.nick.toLowerCase()===n.toLowerCase()));
       if(sub==="list"&&req.method==="GET"){
         const q=str(u.get("q"),60).trim().toLowerCase(),sort=u.get("sort")==="best"?"best":"new",pg=Math.max(1,parseInt(u.get("page"))||1),PER=20;
         let all=Object.values(B.posts);
@@ -217,7 +217,7 @@ const server=http.createServer(async(req,res)=>{
         if(!t||!tx)return send(res,400,{error:"제목과 내용을 입력하세요"});
         if(badNick(nick))return send(res,400,{error:"사용할 수 없는 닉네임이에요"});
         if(!ad&&(tooSoon("p"+me,20000)||tooSoon("pi"+ip,6000)))return send(res,429,{error:"글을 너무 빨리 올리고 있어요. 잠시 후 다시 시도하세요"});
-        const no=++B.seq;B.posts[no]={no,title:t,text:tx,nick,o:me,oip:ip,t:Date.now(),views:0,likes:[],cmts:[],notice:!!(ad&&d.notice),adm:ad};B.nicks[me]=nick;
+        const no=++B.seq;B.posts[no]={no,title:t,text:tx,nick,o:me,oip:ip,t:Date.now(),views:0,likes:[],cmts:[],notice:!!(ad&&d.notice),adm:ad,mem:!!user};B.nicks[me]=nick;
         bver++;persist();return send(res,200,{no})}
       const mm=sub.match(/^post\/(\d+)(?:\/(like|comment|report))?(?:\/(\d+))?$/);
       if(mm){const x=B.posts[mm[1]],act=mm[2];
@@ -226,7 +226,7 @@ const server=http.createServer(async(req,res)=>{
         if(!act&&req.method==="GET"){
           if(u.get("nv")!=="1"&&c){const k=me+":"+x.no,n=Date.now();if(!(viewSeen.get(k)>n-18e5)){viewSeen.set(k,n);x.views=(x.views||0)+1;persist(true)}if(viewSeen.size>20000)viewSeen.clear()}
           return send(res,200,{post:Object.assign(item(x),{text:x.text,mine,can,notice:!!x.notice,edited:x.edited||0,my:(x.likes.find(l=>l[0]===me)||[])[3]||(x.likes.some(l=>l[0]===me)?"m":""),pin:x.pin||0,
-            cmts:x.cmts.slice().sort((a,b)=>(b.id===x.pin)-(a.id===x.pin)).map(k=>({id:k.id,nick:B.nicks[k.o]||k.nick,adm:!!k.adm,par:k.par||0,rt:k.par?((x.cmts.find(y=>y.id===k.par)||{}).nick&&(B.nicks[(x.cmts.find(y=>y.id===k.par)).o]||x.cmts.find(y=>y.id===k.par).nick)):"",au:!!k.o&&k.o===x.o,pin:k.id===x.pin,text:k.text,t:k.t,can:ad||(!!me&&k.o===me)}))})})}
+            cmts:x.cmts.slice().sort((a,b)=>(b.id===x.pin)-(a.id===x.pin)).map(k=>({id:k.id,nick:B.nicks[k.o]||k.nick,adm:!!k.adm,mem:!!k.mem,ipt:k.mem||k.adm?"":(k.oi||"").slice(0,4),par:k.par||0,rt:k.par?((x.cmts.find(y=>y.id===k.par)||{}).nick&&(B.nicks[(x.cmts.find(y=>y.id===k.par)).o]||x.cmts.find(y=>y.id===k.par).nick)):"",au:!!k.o&&k.o===x.o,pin:k.id===x.pin,text:k.text,t:k.t,can:ad||(!!me&&k.o===me)}))})})}
         if(!act&&req.method==="PATCH"){if(!can)return send(res,403,{error:"수정 권한이 없어요"});
           const d=await json(req,1e5),t=clean1(d.title,100).trim(),tx=clean1(d.text,20000).trim();
           if(!t||!tx)return send(res,400,{error:"제목과 내용을 입력하세요"});
@@ -260,7 +260,7 @@ const server=http.createServer(async(req,res)=>{
           if(x.cmts.length>=500)return send(res,400,{error:"댓글이 너무 많아요"});
           if(!ad&&tooSoon("c"+me,4000))return send(res,429,{error:"댓글을 너무 빨리 달고 있어요"});
           x.cseq=(x.cseq||0)+1;let par=0;if(d.parent){const pc=x.cmts.find(k=>k.id===+d.parent);if(!pc)return send(res,400,{error:"답글을 달 댓글이 없어요"});par=pc.par||pc.id}
-          x.cmts.push({id:x.cseq,nick,text:tx,t:Date.now(),o:me,adm:ad,par});
+          x.cmts.push({id:x.cseq,nick,text:tx,t:Date.now(),o:me,adm:ad,mem:!!user,oi:ip,par});
           {const pc=par?x.cmts.find(k=>k.id===par):null;if(pc&&pc.o!==me)note(pc.o,"reply",x,nick,x.cseq);if(x.o!==me&&!(pc&&pc.o===x.o))note(x.o,"comment",x,nick,x.cseq)}B.nicks[me]=nick;bver++;persist();return send(res,200,{})}
         if(act==="comment"&&req.method==="PUT"){const k=x.cmts.find(k=>k.id===+mm[3]);if(!k)return send(res,404,{error:"댓글이 없어요"});
           if(!can)return send(res,403,{error:"글쓴이와 관리자만 배댓을 정할 수 있어요"});
