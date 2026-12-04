@@ -57,7 +57,7 @@ dialog{border:1px solid var(--bd);border-radius:8px;background:var(--sf);color:v
 .vb{display:inline-flex;align-items:center;gap:4px;padding:2px 9px 2px 5px;border:1px solid var(--bd);border-radius:16px;background:var(--bx);color:var(--tx);cursor:pointer;font-size:12.5px;line-height:1}
 .vb img{width:24px;height:24px;object-fit:contain;background:none}.vb b{font-size:13px;min-width:8px}.vb:hover:not(:disabled){border-color:var(--hd)}.vb.on{border-color:var(--hd);background:rgba(0,166,129,.12);font-weight:700}.vb.rev.on{border-color:#d33;background:rgba(220,50,50,.12)}.vb:disabled{opacity:.55;cursor:default}
 .cmt.rp{margin-left:22px;border-left:3px solid var(--bd);padding-left:10px;background:rgba(128,128,128,.05)}.rpb{font-size:12.5px;color:var(--mu);margin:4px 0}.rpb button{border:0;background:none;color:var(--rd);cursor:pointer}
-.aub{background:var(--hd);color:#fff;border-radius:3px;padding:0 5px;font-size:11px;font-weight:700}.cmt .x img{max-width:100%;height:auto;border-radius:4px;margin:3px 0}.cmt.pin{background:rgba(255,200,0,.1)}.pb{background:#f5a300;color:#fff;border-radius:3px;padding:0 5px;font-size:11px;font-weight:700}
+.aub{background:var(--hd);color:#fff;border-radius:3px;padding:0 5px;font-size:11px;font-weight:700}.cmt .x img{max-width:100%;height:auto;border-radius:4px;margin:3px 0}.yt{position:relative;width:100%;max-width:560px;aspect-ratio:16/9;margin:8px 0;background:#000;border-radius:6px;overflow:hidden}.yt.s{max-width:300px;aspect-ratio:9/16}.yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}.nti{padding:8px 4px;border-bottom:1px solid var(--bd);cursor:pointer}.nti:hover{background:rgba(128,128,128,.08)}.nti.un{font-weight:700}.nti .st{font-weight:400}.ntoast{position:fixed;right:14px;bottom:14px;background:var(--hd);color:#fff;padding:10px 14px;border-radius:8px;z-index:99;cursor:pointer;box-shadow:0 3px 12px #0004;max-width:300px;font-size:13.5px}.cmt.pin{background:rgba(255,200,0,.1)}.pb{background:#f5a300;color:#fff;border-radius:3px;padding:0 5px;font-size:11px;font-weight:700}
 .lk{text-align:center;margin:10px 0}.big{padding:10px 28px!important;font-size:16px!important;border-radius:8px!important}
 .cms h4{margin:20px 0 6px;padding-bottom:6px;border-bottom:2px solid var(--hd);font-size:15px}.cmt{padding:8px 4px;border-bottom:1px solid var(--bd)}.cmt .h{font-size:13px;color:var(--mu)}.cmt .h b{color:var(--tx)}.cmt .x{white-space:pre-wrap;word-break:break-word;margin-top:2px}.cmt button{border:0;background:none;color:var(--mu);font-size:12px;padding:0 4px}.cmt button:hover{color:var(--rd)}
 .cmf{display:grid;gap:6px;margin-top:12px}.cmf input,.cmf textarea,#wb,#wn,#wt{border:1px solid var(--bd);border-radius:4px;padding:8px 10px;background:var(--sf);color:var(--tx);font:inherit;width:100%}#wb{min-height:260px;resize:vertical}
@@ -79,7 +79,7 @@ footer{text-align:center;color:var(--mu);font-size:12.5px;padding:10px 0 30px}
 </style></head><body>
 <div id="hd"><div class="hi"><a class="logo" href="/" data-nav="/">🌌 <span id="sn">행복한 서버 위키</span></a><button class="hb" id="rname" title="위키 이름 바꾸기">✏️</button>
 <div class="sb"><input id="q" placeholder="문서 검색" autocomplete="off"><div id="sg"></div></div>
-<button class="hb" data-nav="/board">🗨 자유갤러리</button><button class="hb" data-nav="/recent">최근 변경</button><button class="hb" id="rn">랜덤</button><button class="hb" id="nw">＋ 새 문서</button><button class="hb" id="th">◐</button><button class="hb" id="ub">👤 로그인</button><button class="hb" id="adm">🔑 관리자</button></div></div>
+<button class="hb" data-nav="/board">🗨 자유갤러리</button><button class="hb" data-nav="/recent">최근 변경</button><button class="hb" id="rn">랜덤</button><button class="hb" id="nw">＋ 새 문서</button><button class="hb" id="th">◐</button><button class="hb" id="nt" title="내 글·댓글 알림">📬</button><button class="hb" id="ub">👤 로그인</button><button class="hb" id="adm">🔑 관리자</button></div></div>
 <div class="wrap"><main id="mn"><div class="empty">불러오는 중…</div></main><aside id="rc"></aside></div>
 <footer><span id="sn2">행복한 서버 위키</span> · 누구나 편집할 수 있는 공유 문서</footer>
 <dialog id="dg"></dialog><dialog id="ud"></dialog><dialog id="dv"></dialog><div id="imgbar" hidden></div>
@@ -292,7 +292,7 @@ function nm(n,adm){return(adm?"👑 ":"")+esc(n)}
 function myNick(){if(user)return user.nick;try{return localStorage.nick||"ㅇㅇ"}catch(e){return"ㅇㅇ"}}
 function lockNick(){["cn","wn"].forEach(function(i){var e=$(i);if(e&&user){e.value=user.nick;e.readOnly=true;e.title="닉네임은 👤 내 정보에서 바꿀 수 있어요"}})}
 function updUser(){var b=$("ub");if(b)b.textContent=user?"👤 "+user.nick:"👤 로그인"}
-var uTab="in";
+var uTab="in",rpN=0;
 function uOpen(){var ud=$("ud"),h;
  if(user)h='<h3 style="margin-top:0">👤 내 정보</h3><div class="st">아이디: <b>'+esc(user.id)+'</b></div><div class="row"><input id="un" maxlength="12" value="'+esc(user.nick)+'" placeholder="닉네임"><button class="btn" data-u="nick">닉네임 변경</button></div><div class="row"><input id="up0" type="password" placeholder="현재 비밀번호" autocomplete="current-password"><input id="up1" type="password" placeholder="새 비밀번호 (6자 이상)" autocomplete="new-password"><button class="btn" data-u="pw">변경</button></div><div class="st">닉네임을 바꾸면 이전에 쓴 글·댓글에도 적용돼요.</div><div class="st" id="um" style="color:var(--rd);min-height:1.2em"></div><div class="row"><button class="btn dng" data-u="out">로그아웃</button><span class="sp"></span><button class="btn" data-u="x">닫기</button></div>';
  else h='<div class="btabs" style="margin:0 0 10px"><a class="'+(uTab==="in"?"on":"")+'" href="#" data-u="tab" data-t="in">로그인</a><a class="'+(uTab==="up"?"on":"")+'" href="#" data-u="tab" data-t="up">회원가입</a></div>'
@@ -300,10 +300,36 @@ function uOpen(){var ud=$("ud"),h;
   :'<div class="row"><input id="ui" placeholder="아이디 (영문 소문자·숫자·_ 3~16자)" autocomplete="username" maxlength="16"></div><div class="row"><input id="un" maxlength="12" placeholder="닉네임 (2~12자)"></div><div class="row"><input id="upw" type="password" placeholder="비밀번호 (6자 이상)" autocomplete="new-password"></div><div class="row"><input id="upw2" type="password" placeholder="비밀번호 확인" autocomplete="new-password"></div><div class="st">가입/로그인하면 이 기기에서 로그인 없이 쓴 글·댓글이 내 계정으로 합쳐져요.</div>')
   +'<div class="st" id="um" style="color:var(--rd);min-height:1.2em"></div><div class="row"><button class="btn pri" data-u="'+uTab+'">'+(uTab==="in"?"로그인":"가입하기")+'</button><span class="sp"></span><button class="btn" data-u="x">닫기</button></div>'+(needLogin?'<div class="st">지금은 자유갤러리 글쓰기·댓글·투표에 로그인이 필요해요.</div>':"");
  ud.innerHTML=h;ud.style.maxWidth="380px";if(!ud.open)ud.showModal()}
+var nuN=0,nuSeen=-1,tstT=0;
+function updNote(){var b=$("nt");if(!b)return;b.textContent=nuN?"📬 "+nuN:"📬";b.className="hb"+(nuN?" al":"")}
+function toast(m){var o=document.querySelector(".ntoast");if(o)o.remove();var d=document.createElement("div");d.className="ntoast";d.textContent=m;d.onclick=function(){d.remove();nOpen()};document.body.appendChild(d);clearTimeout(tstT);tstT=setTimeout(function(){d.remove()},6000)}
+var NK={comment:function(n){return"<b>"+esc(n.nick)+"</b>님이 내 글에 댓글을 남겼어요"},reply:function(n){return"<b>"+esc(n.nick)+"</b>님이 내 댓글에 답글을 남겼어요"},pin:function(n){return"내 댓글이 <b>배댓</b>으로 지정됐어요"}};
+function nOpen(){var ud=$("ud");ud.style.maxWidth="420px";ud.innerHTML='<h3 style="margin-top:0">📬 내 알림</h3><p class="st">불러오는 중…</p>';if(!ud.open)ud.showModal();
+ bapi("GET","/api/board/notes").then(function(r){if(!ud.open||r.s!==200)return;var it=r.j.items||[];
+  ud.innerHTML='<h3 style="margin-top:0">📬 내 알림</h3>'+(it.length?it.map(function(n){return'<div class="nti'+(n.r?"":" un")+'" data-nid="'+n.id+'" data-no="'+n.no+'"><div>'+(NK[n.kind]?NK[n.kind](n):esc(n.kind))+'</div><div class="st">'+esc(n.title)+" · "+fmt(n.t)+"</div></div>"}).join(""):'<p class="st">아직 알림이 없어요. 내 글에 댓글이 달리면 여기에 떠요.</p>')+'<div class="row"><button class="btn" data-u="nread">모두 읽음</button><button class="btn" data-u="nclear">비우기</button><span class="sp"></span><button class="btn" data-u="x">닫기</button></div>'})}
+document.addEventListener("click",function(e){var t=e.target,b;if(t.closest("#nt")){nOpen();return}
+ if(b=t.closest(".nti")){bapi("POST","/api/board/notes/read",{id:b.dataset.nid}).then(function(){nuN=Math.max(0,nuN-(b.classList.contains("un")?1:0));updNote()});$("ud").close();nav("/board/"+b.dataset.no)}});
+var RS=["욕설/비방","음란/불쾌","광고/스팸","도배","개인정보","기타"];
+function rOpen(cid){var ud=$("ud");ud.innerHTML='<h3 style="margin-top:0">🚩 신고하기</h3><div class="st">'+(cid?"이 댓글":"이 글")+'을 관리자에게 신고해요. 관리자가 내용을 확인한 뒤 삭제 여부를 정해요.</div><div class="row"><select id="rr">'+RS.map(function(r){return"<option>"+r+"</option>"}).join("")+'</select></div><div class="row"><textarea id="rd" rows="3" maxlength="200" placeholder="자세한 사유 (선택, 200자)"></textarea></div><div class="st" id="um" style="color:var(--rd);min-height:1.2em"></div><div class="row"><button class="btn pri" data-u="rsend" data-cc="'+cid+'">신고 접수</button><span class="sp"></span><button class="btn" data-u="x">닫기</button></div>';ud.style.maxWidth="380px";if(!ud.open)ud.showModal()}
+function rList(){dg.dataset.k="rep";dg.style.maxWidth="680px";dg.innerHTML='<h3 style="margin-top:0">🚩 신고된 글·댓글</h3><p class="st">불러오는 중…</p>';if(!dg.open)dg.showModal();
+ bapi("GET","/api/board/reports").then(function(r){if(dg.dataset.k!=="rep")return;if(r.s!==200){dg.innerHTML='<p class="st">불러오지 못했어요.</p><div class="row"><button class="btn" id="cl">닫기</button></div>';return}
+  var it=r.j.items;rpN=it.length;updAdm();
+  dg.innerHTML='<h3 style="margin-top:0">🚩 신고된 글·댓글 ('+it.length+')</h3>'+(it.length?it.map(function(g){var cnt={};g.list.forEach(function(x){cnt[x.reason]=(cnt[x.reason]||0)+1});
+   return'<div class="pq"><div class="row" style="margin:0"><b><span class="tag">'+(g.kind==="post"?"글":"댓글")+"</span> "+esc(g.title)+'</b><span class="sp"></span><span class="st">신고 '+g.n+'건 · '+fmt(g.last)+'</span></div><div class="st">작성자: '+esc(g.nick)+' · 글 #'+g.no+'</div><div class="st pvt" style="white-space:pre-wrap;word-break:break-word">'+esc(g.text||"(내용 없음)")+'</div><div class="st">사유: '+Object.keys(cnt).map(function(k){return esc(k)+"("+cnt[k]+")"}).join(", ")+(g.list.some(function(x){return x.detail})?"<br>"+g.list.filter(function(x){return x.detail}).slice(0,5).map(function(x){return"· "+esc(x.detail)}).join("<br>"):"")+'</div><div class="row"><button class="btn" data-rview="'+g.no+'">👁 원문 보기</button><span class="sp"></span><button class="btn dng" data-rdel="1" data-kind="'+g.kind+'" data-no="'+g.no+'" data-cid="'+g.cid+'">🗑 삭제</button><button class="btn" data-rdis="1" data-no="'+g.no+'" data-cid="'+g.cid+'">✕ 기각</button></div></div>'}).join(""):'<p class="st">접수된 신고가 없어요.</p>')+'<div class="row"><button class="btn" data-rl="back">← 승인 요청</button><span class="sp"></span><button class="btn" id="cl">닫기</button></div>'})}
+document.addEventListener("click",function(e){var t=e.target,b;
+ if(b=t.closest("[data-rp]")){if(!curPost)return;rOpen(+b.dataset.rp);return}
+ if(b=t.closest("[data-rl]")){if(b.dataset.rl==="back")panel();else rList();return}
+ if(b=t.closest("[data-rview]")){dg.close();nav("/board/"+b.dataset.rview);return}
+ if(b=t.closest("[data-rdis]")){bapi("POST","/api/board/reports/dismiss",{no:+b.dataset.no,cid:+b.dataset.cid}).then(function(){rList()});return}
+ if(b=t.closest("[data-rdel]")){var k=b.dataset.kind==="comment";if(!confirm(k?"이 댓글을 삭제할까요?":"이 글을 삭제할까요? 댓글도 모두 사라져요."))return;
+  bapi("DELETE","/api/board/post/"+b.dataset.no+(k?"/comment/"+b.dataset.cid:"")).then(function(r){if(r.s===200||r.s===404){if(view.k==="bpost"&&curPost&&curPost.no===+b.dataset.no){if(k)bPost(true);else nav("/board")}rList()}else alert((r.j&&r.j.error)||"삭제하지 못했어요")})}});
 function umsg(t){var e=$("um");if(e)e.textContent=t||""}
 function uSave(r){try{localStorage.userToken=r.j.token}catch(e){}location.reload()}
 document.addEventListener("click",function(e){var t=e.target;if(t.closest("#ub")){uOpen();return}var b=t.closest("[data-u]");if(!b)return;e.preventDefault();var a=b.dataset.u;
  if(a==="x"){$("ud").close();return}
+ if(a==="nread"){bapi("POST","/api/board/notes/read",{}).then(function(){nuN=0;updNote();nOpen()});return}
+ if(a==="nclear"){bapi("POST","/api/board/notes/clear",{}).then(function(){nuN=0;updNote();nOpen()});return}
+ if(a==="rsend"){var cc=+b.dataset.cc||0;bapi("POST","/api/board/post/"+curPost.no+"/report",{reason:$("rr").value,detail:$("rd").value,cmt:cc||undefined}).then(function(r){if(r.s===200){$("ud").close();alert("신고가 접수됐어요. 관리자가 확인할게요.")}else if(r.j&&r.j.login){umsg(r.j.error)}else umsg((r.j&&r.j.error)||"신고하지 못했어요")});return}
  if(a==="tab"){uTab=b.dataset.t;uOpen();return}
  if(a==="out"){try{localStorage.removeItem("userToken")}catch(x){}location.reload();return}
  var v=function(i){return $(i)?$(i).value:""};umsg("");
@@ -311,17 +337,21 @@ document.addEventListener("click",function(e){var t=e.target;if(t.closest("#ub")
  if(a==="up"){if(v("upw")!==v("upw2")){umsg("비밀번호 확인이 달라요");return}bapi("POST","/api/signup",{id:v("ui"),pw:v("upw"),nick:v("un")}).then(function(r){if(r.s===200)uSave(r);else umsg((r.j&&r.j.error)||"가입하지 못했어요")});return}
  if(a==="nick"){bapi("POST","/api/me/nick",{nick:v("un")}).then(function(r){if(r.s===200){user=r.j.user;updUser();umsg("");lockNick();if(view.k==="bpost")bPost(true);alert("닉네임을 바꿨어요")}else umsg((r.j&&r.j.error)||"바꾸지 못했어요")});return}
  if(a==="pw"){bapi("POST","/api/me/pw",{old:v("up0"),pw:v("up1")}).then(function(r){if(r.s===200){try{localStorage.userToken=r.j.token}catch(x){}utoken=r.j.token;$("up0").value="";$("up1").value="";alert("비밀번호를 바꿨어요")}else umsg((r.j&&r.j.error)||"바꾸지 못했어요")})}});
-document.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.closest&&e.target.closest("#ud")){var p=$("ud").querySelector(".btn.pri");if(p)p.click()}});
+document.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.tagName!=="TEXTAREA"&&e.target.closest&&e.target.closest("#ud")){var p=$("ud").querySelector(".btn.pri");if(p)p.click()}});
 document.addEventListener("change",function(e){if(e.target.id==="nlg"){api("POST","/api/settings/login",{on:e.target.checked}).then(function(r){needLogin=r.needLogin}).catch(function(){alert("바꾸지 못했어요")})}});
 function bu(page,sort,q){var a=[];if(sort&&sort!=="new")a.push("sort="+sort);if(q)a.push("q="+encodeURIComponent(q));if(page>1)a.push("page="+page);return"/board"+(a.length?"?"+a.join("&"):"")}
 var TOK="\\[img:([a-f0-9]{16}\\.(?:png|jpe?g|gif|webp))(?:\\|(\\d{1,3}))?(?:\\|(left|center|right|wrapl|wrapr))?\\]";
-function fillBody(el,text,pv){el.textContent="";var re=new RegExp(TOK+"|(https?:\\/\\/[^\\s<>\"']+)","gi"),l=0,m,n=0;
+function ytId(u){try{var x=new URL(u),hn=x.hostname.replace(/^(www|m|music)\./,""),id="",sh=false,p=x.pathname.split("/");
+  if(hn==="youtu.be")id=p[1];else if(hn==="youtube.com"||hn==="youtube-nocookie.com"){if(p[1]==="watch")id=x.searchParams.get("v");else if(/^(shorts|embed|live|v)$/.test(p[1])){id=p[2];sh=p[1]==="shorts"}}
+  if(!/^[\w-]{11}$/.test(id||""))return null;var t=x.searchParams.get("t")||x.searchParams.get("start")||"",s=0,mm=/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/.exec(t);if(mm)s=(+mm[1]||0)*3600+(+mm[2]||0)*60+(+mm[3]||0);return{id:id,s:Math.min(s,86400),sh:sh}}catch(e){return null}}
+function ytBox(y){var d=document.createElement("div");d.className="yt"+(y.sh?" s":"");var f=document.createElement("iframe");f.src="https://www.youtube-nocookie.com/embed/"+y.id+(y.s?"?start="+y.s:"");f.loading="lazy";f.allowFullscreen=true;f.title="YouTube 동영상";f.setAttribute("allow","accelerometer; encrypted-media; picture-in-picture; fullscreen");f.referrerPolicy="strict-origin-when-cross-origin";d.appendChild(f);return d}
+function fillBody(el,text,pv){el.textContent="";var nE=0;var re=new RegExp(TOK+"|(https?:\\/\\/[^\\s<>\"']+)","gi"),l=0,m,n=0;
  function tx(s){if(s)el.appendChild(document.createTextNode(s))}
  while(m=re.exec(text)){tx(text.slice(l,m.index));
   if(m[1]){var im=document.createElement("img");im.src="/uploads/"+m[1];im.loading="lazy";applyImg(im,Math.min(100,Math.max(5,+m[2]||50)),m[3]||"left");
    if(pv){im.dataset.i=n++;el.appendChild(im)}else{var ia=document.createElement("a");ia.href=im.src;ia.target="_blank";ia.rel="noopener noreferrer";ia.title="원본 보기";ia.appendChild(im);el.appendChild(ia)}
    if(text.charAt(re.lastIndex)==="\n")re.lastIndex++}
-  else{var a=document.createElement("a");a.href=m[4];a.textContent=m[4];a.target="_blank";a.rel="noopener noreferrer";el.appendChild(a)}
+  else{var a=document.createElement("a");a.href=m[4];a.textContent=m[4];a.target="_blank";a.rel="noopener noreferrer";el.appendChild(a);var yt=ytId(m[4]);if(yt&&nE<3){nE++;el.appendChild(ytBox(yt))}}
   l=re.lastIndex}
  tx(text.slice(l))}
 /* 사진 크기·위치 조절 (위키 편집기 + 갤러리 공용) */
@@ -396,8 +426,8 @@ function cmtOrder(a){var roots=a.filter(function(k){return!k.par}),out=[];roots.
 function bDyn(p){var cr=p.crown.length?'<div class="bcr">👑 <b>이달의 게시물</b> 선정 · '+p.crown.map(esc).join(", ")+"</div>":"";
  return cr+'<div class="lk vt">'+["m","b","r"].map(function(t){return'<button class="vb'+(p.my===t?" on":"")+(t==="r"?" rev":"")+'" data-b="like" data-t="'+t+'"'+(p.mine?" disabled":"")+'><img src="'+VI[t]+'" alt=""><span>'+VN[t]+"</span><b>"+p[t]+"</b></button>"}).join("")
   +'<div class="st" style="margin-top:8px">'+(p.mine?"내가 쓴 글에는 투표할 수 없어요":p.my?"'"+VN[p.my]+"'을(를) 눌렀어요 · 같은 버튼을 다시 누르면 취소, 다른 버튼을 누르면 변경":"마추 +1 · 법추 −1 · 역추 −2 로 계산돼요")+"</div></div>"
-+(p.can?'<div class="row" style="justify-content:flex-end">'+(p.mine||isAdmin?'<button class="btn" data-b="edit">✏️ 수정</button>':"")+'<button class="btn dng" data-b="del">'+(p.mine?"🗑 삭제":"🛡 운영자 강제 삭제")+'</button></div>':"")
-  +'<div class="cms"><h4>댓글 '+p.cmts.length+"</h4>"+(cmtOrder(p.cmts).map(function(k){return'<div class="cmt'+(k.par?" rp":"")+(k.pin?" pin":"")+'"><div class="h">'+(k.pin?'<span class="pb">📌 배댓</span> ':"")+(k.par?"↳ ":"")+"<b>"+nm(k.nick,k.adm)+"</b>"+(k.au?' <span class="aub">작성자</span>':"")+" · "+fmt(k.t)+' <button data-b="reply" data-id="'+(k.par||k.id)+'" data-n="'+esc(k.nick)+'">답글</button>'+(!k.par&&p.can?' <button data-b="cpin" data-id="'+k.id+'">'+(k.pin?"배댓 해제":"배댓 지정")+"</button>":"")+(k.can?' <button data-b="cdel" data-id="'+k.id+'">삭제</button>':"")+'</div><div class="x cx" data-k="'+k.id+'"></div></div>'}).join("")||'<div class="st" style="padding:8px 4px">첫 댓글을 남겨 보세요</div>')+"</div>"}
++(p.can||!p.mine?'<div class="row" style="justify-content:flex-end">'+(!p.mine&&!isAdmin?'<button class="btn" data-rp="0">🚩 신고</button>':"")+(p.can?(p.mine||isAdmin?'<button class="btn" data-b="edit">✏️ 수정</button>':"")+'<button class="btn dng" data-b="del">'+(p.mine?"🗑 삭제":"🛡 운영자 강제 삭제")+"</button>":"")+"</div>":"")
+  +'<div class="cms"><h4>댓글 '+p.cmts.length+"</h4>"+(cmtOrder(p.cmts).map(function(k){return'<div class="cmt'+(k.par?" rp":"")+(k.pin?" pin":"")+'"><div class="h">'+(k.pin?'<span class="pb">📌 배댓</span> ':"")+(k.par?"↳ ":"")+"<b>"+nm(k.nick,k.adm)+"</b>"+(k.au?' <span class="aub">작성자</span>':"")+" · "+fmt(k.t)+' <button data-b="reply" data-id="'+(k.par||k.id)+'" data-n="'+esc(k.nick)+'">답글</button>'+(!k.par&&p.can?' <button data-b="cpin" data-id="'+k.id+'">'+(k.pin?"배댓 해제":"배댓 지정")+"</button>":"")+(!k.can?' <button data-rp="'+k.id+'">신고</button>':"")+(k.can?' <button data-b="cdel" data-id="'+k.id+'">삭제</button>':"")+'</div><div class="x cx" data-k="'+k.id+'"></div></div>'}).join("")||'<div class="st" style="padding:8px 4px">첫 댓글을 남겨 보세요</div>')+"</div>"}
 function bPost(soft){var v=view;
  bapi("GET","/api/board/post/"+v.no+(soft?"?nv=1":"")).then(function(r){if(view!==v)return;
   if(r.s!==200){mn.innerHTML='<div class="empty"><h2>'+esc(r.j.error||"글을 불러오지 못했어요")+'</h2><button class="btn" data-nav="/board">목록으로</button></div>';return}
@@ -462,7 +492,7 @@ function merge(list){var r=list.map(function(p){return Object.assign({},p)});
  mine.forEach(function(q){
   if(q.type==="create")r.push({id:q.pageId,title:q.title,html:q.html,updated:q.t,pend:"create"});
   else{var p=r.filter(function(x){return x.id===q.pageId})[0];if(p){if(q.type==="edit"){p.title=q.title;p.html=q.html;p.updated=q.t;p.pend="edit"}else if(q.type==="delete")p.pend="delete"}}});return r}
-function updAdm(){var b=$("adm");b.textContent=isAdmin?"🔔 "+pend.length:"🔑 관리자";b.className="hb"+(isAdmin&&pend.length?" al":"");document.title=pfx()+document.title.replace(/^\(\d+\) /,"")}
+function updAdm(){var b=$("adm");b.textContent=isAdmin?"🔔 "+(pend.length+rpN):"🔑 관리자";b.className="hb"+(isAdmin&&pend.length+rpN?" al":"");document.title=pfx()+document.title.replace(/^\(\d+\) /,"")}
 function notify(n){try{if("Notification" in window&&Notification.permission==="granted")new Notification(SITE,{body:"새 승인 요청 "+n+"건이 도착했어요"})}catch(e){}}
 function sortedPend(){return pend.slice().sort(function(a,b){return b.t-a.t})}
 function blines(html){var d=document.createElement("div");d.innerHTML=clean(html||"");var out=[],BL=/^(P|DIV|H1|H2|H3|LI|BLOCKQUOTE|PRE|TR)$/;
@@ -480,7 +510,7 @@ function chgBadge(q){if(q.type==="create"){return'<div class="st">새 문서 · 
 function panel(){dg.dataset.k="pend";dg.style.maxWidth="640px";var L={create:"새 문서",edit:"수정",delete:"삭제",name:"위키 이름"};
  dg.innerHTML='<h3 style="margin-top:0">🔔 승인 요청 ('+pend.length+')</h3>'+(pend.length>1?'<div class="row" style="margin-top:0"><button class="btn pri" id="apall">✅ 모두 허가 ('+pend.length+')</button><button class="btn dng" id="rjall">❌ 모두 거절</button></div>':'')+(pend.length?pend.slice().sort(function(a,b){return b.t-a.t}).map(function(q){
   var bd=q.type==="name"?'<div>새 이름: <b>'+esc(q.name)+'</b> <span class="st">(현재: '+esc(SITE)+")</span></div>":q.type==="delete"?'<div class="st">이 문서를 삭제하려고 해요.</div>':'<div class="st pvt">'+esc((plain(q.html)||"(내용 없음)").slice(0,140))+"</div>"+chgBadge(q);
-  return'<div class="pq"><div class="row" style="margin:0"><b><span class="tag">'+L[q.type]+"</span> "+esc(q.title||"")+(q.oldTitle&&q.oldTitle!==q.title?' <span class="st">(← '+esc(q.oldTitle)+")</span>":"")+'</b><span class="sp"></span><span class="st">'+fmt(q.t)+"</span></div>"+bd+'<div class="row">'+(q.type==="name"?"":'<button class="btn" data-view="'+q.id+'">👁 내용 보기</button>')+'<span class="sp"></span><button class="btn pri" data-ap="'+q.id+'">✅ 허가</button><button class="btn dng" data-rj="'+q.id+'">❌ 거절</button></div></div>'}).join(""):'<p class="st">대기 중인 요청이 없어요.</p>')+'<label class="st" style="display:block;margin:10px 0"><input type="checkbox" id="nlg" style="width:auto"'+(needLogin?" checked":"")+'> 자유갤러리 글쓰기·댓글·투표에 회원 로그인 필요</label><div class="row"><button class="btn" id="lo">로그아웃</button><span class="sp"></span><button class="btn" id="cl">닫기</button></div>';
+  return'<div class="pq"><div class="row" style="margin:0"><b><span class="tag">'+L[q.type]+"</span> "+esc(q.title||"")+(q.oldTitle&&q.oldTitle!==q.title?' <span class="st">(← '+esc(q.oldTitle)+")</span>":"")+'</b><span class="sp"></span><span class="st">'+fmt(q.t)+"</span></div>"+bd+'<div class="row">'+(q.type==="name"?"":'<button class="btn" data-view="'+q.id+'">👁 내용 보기</button>')+'<span class="sp"></span><button class="btn pri" data-ap="'+q.id+'">✅ 허가</button><button class="btn dng" data-rj="'+q.id+'">❌ 거절</button></div></div>'}).join(""):'<p class="st">대기 중인 요청이 없어요.</p>')+'<div class="row"><button class="btn" data-rl="1">🚩 신고된 글·댓글 보기 ('+rpN+')</button></div><label class="st" style="display:block;margin:10px 0"><input type="checkbox" id="nlg" style="width:auto"'+(needLogin?" checked":"")+'> 자유갤러리 글쓰기·댓글·투표에 회원 로그인 필요</label><div class="row"><button class="btn" id="lo">로그아웃</button><span class="sp"></span><button class="btn" id="cl">닫기</button></div>';
  if(!dg.open)dg.showModal()}
 var vId=null,vTab="";
 function openView(id){vId=id;vTab="";renderView();if(!dv.open)dv.showModal()}
@@ -523,9 +553,10 @@ function poll(){
  if(inflight>0)return setTimeout(poll,500);
  api("GET","/api/state?v="+ver).then(function(s){
   if(inflight>0)return;ver=s.ver;
+  if(s.nu!==undefined){if(nuSeen>=0&&s.nu>nuSeen)toast("📬 새 알림이 "+(s.nu-nuSeen)+"개 도착했어요");nuSeen=s.nu;nuN=s.nu;updNote()}
   if(s.bver!==undefined&&s.bver!==lastBver){var first=lastBver<0;lastBver=s.bver;if(!first)bRefresh()}
   if(token&&!s.admin){token="";try{localStorage.removeItem("adminToken")}catch(e){}isAdmin=false;pend=[];lastCount=-1;updAdm()}
-  if(s.pages){var lp=editId&&byId(editId);mine=s.mine||[];pend=s.pending||[];pages=merge(s.pages);if(lp&&!byId(editId)&&!editSeen)pages.push(lp);loaded=true;if(s.name)setName(s.name);needLogin=!!s.nl;
+  if(s.pages){var lp=editId&&byId(editId);mine=s.mine||[];pend=s.pending||[];pages=merge(s.pages);if(lp&&!byId(editId)&&!editSeen)pages.push(lp);loaded=true;if(s.name)setName(s.name);needLogin=!!s.nl;rpN=s.rp||0;
    if(isAdmin){if(lastCount>=0&&pend.length>lastCount)notify(pend.length-lastCount);lastCount=pend.length}
    onPages();updAdm();if(isAdmin&&dg.open&&dg.dataset.k==="pend")panel();if(isAdmin&&dv.open&&!sortedPend().some(function(q){return q.id===vId}))renderView()}
  }).catch(function(){}).then(function(){setTimeout(poll,document.hidden?4000:1200)})}

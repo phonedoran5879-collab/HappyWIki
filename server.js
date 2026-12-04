@@ -44,7 +44,7 @@ async function load(){
     if(BACKUP){const t=await restoreBackup();if(t){db=JSON.parse(t);got=true;bLast=t;console.log("GitHub 백업에서 복원했어요 (문서 "+Object.keys(db.pages||{}).length+"개)")}}
     if(!got){try{db=JSON.parse(fs.readFileSync(DBF,"utf8"))}catch{}}}
   db.settings=db.settings||{name:"행복한 서버 위키"};db.pending=db.pending||[];db.tokens=db.tokens||[];db.users=db.users||{};
-  db.board=db.board||{};db.board.posts=db.board.posts||{};db.board.winners=db.board.winners||{};db.board.seq=db.board.seq||0;db.board.nicks=db.board.nicks||{};
+  db.board=db.board||{};db.board.posts=db.board.posts||{};db.board.winners=db.board.winners||{};db.board.seq=db.board.seq||0;db.board.nicks=db.board.nicks||{};db.board.reports=db.board.reports||[];db.board.notes=db.board.notes||{};
   if(!db.settings.salt)db.settings.salt=crypto.randomBytes(8).toString("hex");if(!db.settings.skey)db.settings.skey=crypto.randomBytes(24).toString("hex");
   ADMIN_PW=process.env.ADMIN_PASSWORD||(db.settings.adminPw=db.settings.adminPw||crypto.randomBytes(4).toString("hex"))}
 const flush=()=>{const s=JSON.stringify(db);if(REMOTE)return rcmd(["SET","wiki:db",s]);return new Promise(ok=>fs.writeFile(DBF+".tmp",s,e=>{if(!e)fs.rename(DBF+".tmp",DBF,()=>ok());else ok()}))};
@@ -93,7 +93,16 @@ const ipOf=req=>str(req.headers["cf-connecting-ip"]||req.headers["x-forwarded-fo
 function claim(c,u){if(!c)return;const old=hsh("c"+c),nu=hsh("u"+u.id),B=db.board;if(old===nu)return;let ch=false;
   for(const p of Object.values(B.posts)){if(p.o===old){p.o=nu;ch=true}for(const k of p.cmts)if(k.o===old){k.o=nu;ch=true}
     const dup=p.likes.some(l=>l[0]===nu);p.likes=p.likes.filter(l=>l[0]!==old||!dup);for(const l of p.likes)if(l[0]===old){l[0]=nu;ch=true}}
-  delete B.nicks[old];B.nicks[nu]=u.nick;if(ch)bver++;persist()}
+  delete B.nicks[old];B.nicks[nu]=u.nick;if(B.notes[old]){B.notes[nu]=(B.notes[nu]||[]).concat(B.notes[old]).sort((a,b)=>b.t-a.t).slice(0,50);delete B.notes[old];ch=true}if(ch)bver++;persist()}
+const REASONS=["욕설/비방","음란/불쾌","광고/스팸","도배","개인정보","기타"];
+function repGroups(){const B=db.board,out=new Map();
+  B.reports=B.reports.filter(r=>{const p=B.posts[r.no];return p&&(!r.cid||p.cmts.some(k=>k.id===r.cid))});
+  for(const r of B.reports){const key=r.no+":"+r.cid;let g=out.get(key);if(!g){const p=B.posts[r.no],k=r.cid?p.cmts.find(k=>k.id===r.cid):null,src=k||p;
+    g={kind:r.cid?"comment":"post",no:r.no,cid:r.cid||0,title:p.title,nick:B.nicks[src.o]||src.nick,text:src.text.replace(/\[img:[^\]]*\]/g,"[사진]").slice(0,500),n:0,list:[],last:0};out.set(key,g)}
+    g.n++;g.last=Math.max(g.last,r.t);g.list.push({reason:r.reason,detail:r.detail||"",t:r.t})}
+  return[...out.values()].sort((a,b)=>b.last-a.last)}
+const meOf=req=>{const u=userOf(req),c=cid(req);return u?hsh("u"+u.id):c?hsh("c"+c):""};
+function note(to,kind,x,nick,cd){if(!to)return;const L=db.board.notes[to]=db.board.notes[to]||[];L.unshift({id:crypto.randomBytes(4).toString("hex"),kind,no:x.no,cid:cd||0,title:x.title.slice(0,40),nick,t:Date.now(),r:0});if(L.length>50)L.length=50}
 const lastHit=new Map(),viewSeen=new Map();
 function tooSoon(k,ms){const n=Date.now(),l=lastHit.get(k)||0;if(n-l<ms)return true;lastHit.set(k,n);if(lastHit.size>8000)for(const[a,b]of lastHit)if(n-b>6e4)lastHit.delete(a);return false}
 const clean1=(v,n)=>str(v,n).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,"");
@@ -113,7 +122,7 @@ const server=http.createServer(async(req,res)=>{
     const p=new URL(req.url,"http://x").pathname,ad=isAdmin(req);
     res.setHeader("X-Content-Type-Options","nosniff");
     if(req.method==="GET"&&!p.startsWith("/api/")&&!p.startsWith("/uploads/")){
-      res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Content-Security-Policy":"default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'"});
+      res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Content-Security-Policy":"default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-src https://www.youtube-nocookie.com; object-src 'none'; frame-ancestors 'none'"});
       const f=[path.join(__dirname,"index.html"),path.join(__dirname,"public","index.html")].find(x=>fs.existsSync(x));
       if(!f){res.end("index.html 파일을 찾지 못했어요. GitHub 저장소 맨 위에 index.html(또는 public/index.html)이 올라가 있는지 확인하세요.");return}
       return fs.createReadStream(f).on("error",()=>res.end()).pipe(res)}
@@ -125,8 +134,9 @@ const server=http.createServer(async(req,res)=>{
       if(BACKUP&&!fs.existsSync(fp)){const r=await gh("GET","uploads/"+f,null,true);if(!r.ok)return send(res,404,{});fs.writeFileSync(fp,Buffer.from(await r.arrayBuffer()))}
       res.writeHead(200,h);return fs.createReadStream(fp).on("error",()=>res.end()).pipe(res)}
     if(p==="/api/state"){const q=+new URL(req.url,"http://x").searchParams.get("v"),c=cid(req);res.setHeader("Cache-Control","no-store");
-      if(q===ver)return send(res,200,{ver,bver,admin:ad});
-      return send(res,200,{ver,bver,admin:ad,pages:list(),name:db.settings.name,nl:!!db.settings.needLogin,pending:ad?db.pending.map(({cid,...r})=>r):[],mine:ad?[]:db.pending.filter(x=>x.cid===c).map(({cid,...r})=>r)})}
+      const nu=(db.board.notes[meOf(req)]||[]).filter(n=>!n.r).length;
+      if(q===ver)return send(res,200,{ver,bver,admin:ad,nu});
+      return send(res,200,{ver,bver,admin:ad,nu,pages:list(),name:db.settings.name,nl:!!db.settings.needLogin,rp:ad?repGroups().length:0,pending:ad?db.pending.map(({cid,...r})=>r):[],mine:ad?[]:db.pending.filter(x=>x.cid===c).map(({cid,...r})=>r)})}
     if(p==="/api/login"&&req.method==="POST"){
       const ip=str(req.headers["cf-connecting-ip"]||req.headers["x-forwarded-for"]||req.socket.remoteAddress,80).split(",")[0],f=fails[ip]||{n:0,t:0};
       if(Date.now()-f.t>6e5)f.n=0;if(f.n>=5)return send(res,429,{error:"later"});
@@ -189,6 +199,12 @@ const server=http.createServer(async(req,res)=>{
         const top=monthRank(cur).slice(0,10).map(r=>({no:r.p.no,title:r.p.title,nick:nk(r.p),n:r.n}));
         const hall=Object.entries(B.winners).sort((a,b)=>a[0]<b[0]?1:-1).slice(0,12).map(([k,w])=>({month:k,...w}));
         return send(res,200,{month:cur,top,hall,last:hall[0]||null})}
+      if(sub==="reports"&&req.method==="GET"){if(!ad)return send(res,401,{error:"관리자만 볼 수 있어요"});return send(res,200,{items:repGroups()})}
+      if(sub==="reports/dismiss"&&req.method==="POST"){if(!ad)return send(res,401,{error:"관리자만 할 수 있어요"});
+        const d=await json(req,500),no=+d.no,cd=+d.cid||0;B.reports=B.reports.filter(r=>!(r.no===no&&(r.cid||0)===cd));bver++;ver++;persist();return send(res,200,{})}
+      if(sub==="notes"&&req.method==="GET"){return send(res,200,{items:(B.notes[me]||[]).slice(0,50)})}
+      if(sub==="notes/read"&&req.method==="POST"){const d=await json(req,300).catch(()=>({})),L=B.notes[me]||[];L.forEach(n=>{if(!d.id||n.id===d.id)n.r=1});persist(true);return send(res,200,{})}
+      if(sub==="notes/clear"&&req.method==="POST"){delete B.notes[me];persist(true);return send(res,200,{})}
       if(sub==="nick"&&req.method==="POST"){
         if(!c)return send(res,400,{error:"잘못된 요청이에요"});
         const d=await json(req,2e3),n=nickOf(d.nick);if(badNick(n))return send(res,400,{error:"사용할 수 없는 닉네임이에요"});
@@ -203,7 +219,7 @@ const server=http.createServer(async(req,res)=>{
         if(!ad&&(tooSoon("p"+me,20000)||tooSoon("pi"+ip,6000)))return send(res,429,{error:"글을 너무 빨리 올리고 있어요. 잠시 후 다시 시도하세요"});
         const no=++B.seq;B.posts[no]={no,title:t,text:tx,nick,o:me,oip:ip,t:Date.now(),views:0,likes:[],cmts:[],notice:!!(ad&&d.notice),adm:ad};B.nicks[me]=nick;
         bver++;persist();return send(res,200,{no})}
-      const mm=sub.match(/^post\/(\d+)(?:\/(like|comment))?(?:\/(\d+))?$/);
+      const mm=sub.match(/^post\/(\d+)(?:\/(like|comment|report))?(?:\/(\d+))?$/);
       if(mm){const x=B.posts[mm[1]],act=mm[2];
         if(!x)return send(res,404,{error:"삭제되었거나 없는 글이에요"});
         const mine=!!me&&x.o===me,can=ad||mine;
@@ -216,6 +232,15 @@ const server=http.createServer(async(req,res)=>{
           if(!t||!tx)return send(res,400,{error:"제목과 내용을 입력하세요"});
           x.title=t;x.text=tx;if(ad&&d.notice!==undefined)x.notice=!!d.notice;x.edited=Date.now();bver++;persist();return send(res,200,{no:x.no})}
         if(!act&&req.method==="DELETE"){if(!can)return send(res,403,{error:"삭제 권한이 없어요"});delete B.posts[x.no];bver++;persist();return send(res,200,{})}
+        if(act==="report"&&req.method==="POST"){
+          if(needL())return send(res,401,LOGIN_ERR);if(!me)return send(res,400,{error:"잘못된 요청이에요"});
+          const d=await json(req,2e3),cm=d.cmt?x.cmts.find(k=>k.id===+d.cmt):null;if(d.cmt&&!cm)return send(res,404,{error:"댓글이 없어요"});
+          if((cm?cm.o:x.o)===me)return send(res,403,{error:"내 글·댓글은 신고할 수 없어요"});
+          const reason=REASONS.includes(d.reason)?d.reason:"기타",cd=cm?cm.id:0;
+          if(B.reports.some(r=>r.no===x.no&&(r.cid||0)===cd&&r.rh===me))return send(res,409,{error:"이미 신고했어요"});
+          if(tooSoon("rp"+me,3000))return send(res,429,{error:"잠시 후 다시 시도하세요"});
+          if(B.reports.length>=3000)B.reports.shift();
+          B.reports.push({no:x.no,cid:cd,reason,detail:clean1(d.detail,200).trim(),rh:me,t:Date.now()});bver++;ver++;persist();return send(res,200,{})}
         if(act==="like"&&req.method==="POST"){
           if(needL())return send(res,401,LOGIN_ERR);
           if(!c)return send(res,400,{error:"잘못된 요청이에요"});
@@ -235,10 +260,11 @@ const server=http.createServer(async(req,res)=>{
           if(x.cmts.length>=500)return send(res,400,{error:"댓글이 너무 많아요"});
           if(!ad&&tooSoon("c"+me,4000))return send(res,429,{error:"댓글을 너무 빨리 달고 있어요"});
           x.cseq=(x.cseq||0)+1;let par=0;if(d.parent){const pc=x.cmts.find(k=>k.id===+d.parent);if(!pc)return send(res,400,{error:"답글을 달 댓글이 없어요"});par=pc.par||pc.id}
-          x.cmts.push({id:x.cseq,nick,text:tx,t:Date.now(),o:me,adm:ad,par});B.nicks[me]=nick;bver++;persist();return send(res,200,{})}
+          x.cmts.push({id:x.cseq,nick,text:tx,t:Date.now(),o:me,adm:ad,par});
+          {const pc=par?x.cmts.find(k=>k.id===par):null;if(pc&&pc.o!==me)note(pc.o,"reply",x,nick,x.cseq);if(x.o!==me&&!(pc&&pc.o===x.o))note(x.o,"comment",x,nick,x.cseq)}B.nicks[me]=nick;bver++;persist();return send(res,200,{})}
         if(act==="comment"&&req.method==="PUT"){const k=x.cmts.find(k=>k.id===+mm[3]);if(!k)return send(res,404,{error:"댓글이 없어요"});
           if(!can)return send(res,403,{error:"글쓴이와 관리자만 배댓을 정할 수 있어요"});
-          x.pin=x.pin===k.id?0:k.id;bver++;persist();return send(res,200,{pin:x.pin})}
+          x.pin=x.pin===k.id?0:k.id;if(x.pin&&k.o!==me)note(k.o,"pin",x,nk(x),k.id);bver++;persist();return send(res,200,{pin:x.pin})}
         if(act==="comment"&&req.method==="DELETE"){const k=x.cmts.find(k=>k.id===+mm[3]);if(!k)return send(res,404,{error:"댓글이 없어요"});
           if(!(ad||(!!me&&k.o===me)))return send(res,403,{error:"삭제 권한이 없어요"});
           x.cmts=x.cmts.filter(y=>y!==k&&y.par!==k.id);if(x.pin===k.id)x.pin=0;bver++;persist();return send(res,200,{})}}
