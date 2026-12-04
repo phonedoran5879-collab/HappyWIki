@@ -168,7 +168,7 @@ const server=http.createServer(async(req,res)=>{
         if(!act&&req.method==="GET"){
           if(u.get("nv")!=="1"&&c){const k=me+":"+x.no,n=Date.now();if(!(viewSeen.get(k)>n-18e5)){viewSeen.set(k,n);x.views=(x.views||0)+1;persist(true)}if(viewSeen.size>20000)viewSeen.clear()}
           return send(res,200,{post:Object.assign(item(x),{text:x.text,mine,can,notice:!!x.notice,edited:x.edited||0,my:(x.likes.find(l=>l[0]===me)||[])[3]||(x.likes.some(l=>l[0]===me)?"m":""),pin:x.pin||0,
-            cmts:x.cmts.slice().sort((a,b)=>(b.id===x.pin)-(a.id===x.pin)).map(k=>({id:k.id,nick:B.nicks[k.o]||k.nick,adm:!!k.adm,pin:k.id===x.pin,text:k.text,t:k.t,can:ad||(!!me&&k.o===me)}))})})}
+            cmts:x.cmts.slice().sort((a,b)=>(b.id===x.pin)-(a.id===x.pin)).map(k=>({id:k.id,nick:B.nicks[k.o]||k.nick,adm:!!k.adm,par:k.par||0,rt:k.par?((x.cmts.find(y=>y.id===k.par)||{}).nick&&(B.nicks[(x.cmts.find(y=>y.id===k.par)).o]||x.cmts.find(y=>y.id===k.par).nick)):"",au:!!k.o&&k.o===x.o,pin:k.id===x.pin,text:k.text,t:k.t,can:ad||(!!me&&k.o===me)}))})})}
         if(!act&&req.method==="PATCH"){if(!can)return send(res,403,{error:"수정 권한이 없어요"});
           const d=await json(req,1e5),t=clean1(d.title,100).trim(),tx=clean1(d.text,20000).trim();
           if(!t||!tx)return send(res,400,{error:"제목과 내용을 입력하세요"});
@@ -190,13 +190,14 @@ const server=http.createServer(async(req,res)=>{
           if(badNick(nick))return send(res,400,{error:"사용할 수 없는 닉네임이에요"});
           if(x.cmts.length>=500)return send(res,400,{error:"댓글이 너무 많아요"});
           if(!ad&&tooSoon("c"+me,4000))return send(res,429,{error:"댓글을 너무 빨리 달고 있어요"});
-          x.cseq=(x.cseq||0)+1;x.cmts.push({id:x.cseq,nick,text:tx,t:Date.now(),o:me,adm:ad});B.nicks[me]=nick;bver++;persist();return send(res,200,{})}
+          x.cseq=(x.cseq||0)+1;let par=0;if(d.parent){const pc=x.cmts.find(k=>k.id===+d.parent);if(!pc)return send(res,400,{error:"답글을 달 댓글이 없어요"});par=pc.par||pc.id}
+          x.cmts.push({id:x.cseq,nick,text:tx,t:Date.now(),o:me,adm:ad,par});B.nicks[me]=nick;bver++;persist();return send(res,200,{})}
         if(act==="comment"&&req.method==="PUT"){const k=x.cmts.find(k=>k.id===+mm[3]);if(!k)return send(res,404,{error:"댓글이 없어요"});
           if(!can)return send(res,403,{error:"글쓴이와 관리자만 배댓을 정할 수 있어요"});
           x.pin=x.pin===k.id?0:k.id;bver++;persist();return send(res,200,{pin:x.pin})}
         if(act==="comment"&&req.method==="DELETE"){const k=x.cmts.find(k=>k.id===+mm[3]);if(!k)return send(res,404,{error:"댓글이 없어요"});
           if(!(ad||(!!me&&k.o===me)))return send(res,403,{error:"삭제 권한이 없어요"});
-          x.cmts=x.cmts.filter(y=>y!==k);if(x.pin===k.id)x.pin=0;bver++;persist();return send(res,200,{})}}
+          x.cmts=x.cmts.filter(y=>y!==k&&y.par!==k.id);if(x.pin===k.id)x.pin=0;bver++;persist();return send(res,200,{})}}
       return send(res,404,{error:"not found"})}
     let m=p.match(/^\/api\/pending\/all\/(approve|reject)$/);
     if(m&&req.method==="POST"){if(!ad)return send(res,401,{});
