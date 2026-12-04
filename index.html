@@ -59,6 +59,11 @@ dialog{border:1px solid var(--bd);border-radius:8px;background:var(--sf);color:v
 .bcr{background:linear-gradient(90deg,#fff3c4,#ffe08a);color:#6b4a00;border:1px solid #f0c36d;border-radius:6px;padding:8px 12px;margin:8px 0;font-size:14px}:root[data-theme=dark] .bcr{background:#4a3a10;color:#ffe08a;border-color:#7a6320}.bcr a{color:inherit;font-weight:700}
 aside .rk b{color:var(--hd);margin-right:4px}.rkh{margin-top:14px!important}
 @media(max-width:700px){.bt th.hm,.bt td.hm,.bt th.no,.bt td.no{display:none}}
+.bbody::after,.doc::after{content:"";display:block;clear:both}
+.isel{outline:3px solid var(--lk);outline-offset:2px}#wp img,#ed img{cursor:pointer}
+#imgbar{position:fixed;z-index:60;background:var(--sf);color:var(--tx);border:1px solid var(--bd);border-radius:10px;box-shadow:0 8px 28px #0005;padding:8px 10px;display:flex;flex-direction:column;gap:6px;max-width:min(96vw,420px);font-size:13px}
+#imgbar[hidden]{display:none}.ibr{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.ibr b{font-size:12px;color:var(--mu);margin-right:2px}
+#imgbar button{border:1px solid var(--bd);background:var(--sf);border-radius:5px;padding:3px 8px;font-size:12.5px}#imgbar button:hover{background:var(--hv)}#imgbar button.on{background:var(--hd);color:#fff;border-color:var(--hd)}#imgbar button.dng{color:var(--rd)}#imgbar input[type=range]{width:120px}
 footer{text-align:center;color:var(--mu);font-size:12.5px;padding:10px 0 30px}
 @media(max-width:860px){.wrap{grid-template-columns:1fr}aside{position:static}main{padding:14px 14px 30px}.hi{flex-wrap:wrap}.sb{order:3;flex-basis:100%;max-width:none}.ttl h1{font-size:24px}}
 </style></head><body>
@@ -67,7 +72,7 @@ footer{text-align:center;color:var(--mu);font-size:12.5px;padding:10px 0 30px}
 <button class="hb" data-nav="/board">🗨 자유갤러리</button><button class="hb" data-nav="/recent">최근 변경</button><button class="hb" id="rn">랜덤</button><button class="hb" id="nw">＋ 새 문서</button><button class="hb" id="th">◐</button><button class="hb" id="adm">🔑 관리자</button></div></div>
 <div class="wrap"><main id="mn"><div class="empty">불러오는 중…</div></main><aside id="rc"></aside></div>
 <footer><span id="sn2">행복한 서버 위키</span> · 누구나 편집할 수 있는 공유 문서</footer>
-<dialog id="dg"></dialog>
+<dialog id="dg"></dialog><div id="imgbar" hidden></div>
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)},mn=$("mn"),dg=$("dg"),SITE="행복한 서버 위키";
@@ -97,7 +102,10 @@ function clean(html){var d=new DOMParser().parseFromString("<body>"+html+"</body
    if(k==="style"&&(c.tagName==="SPAN"||c.tagName==="FONT")){var sv=safeStyle(v);if(sv)c.setAttribute("style",sv);else c.removeAttribute(k);return}
    if(c.tagName==="FONT"&&k==="color"&&safeCol(v))return;
    if(c.tagName==="A"&&k==="href"&&/^(https?:|mailto:|#)/i.test(v))return;
+   if(c.tagName==="IMG"&&k==="data-w"&&/^\d{1,3}$/.test(v)&&+v>=5&&+v<=100)return;
+   if(c.tagName==="IMG"&&k==="data-a"&&Object.prototype.hasOwnProperty.call(IA,v))return;
    if(c.tagName==="IMG"&&k==="src"&&/^(\/uploads\/|data:image\/(png|jpe?g|gif|webp);base64,)/i.test(v))return;c.removeAttribute(k)});
+  if(c.tagName==="IMG"&&(c.hasAttribute("data-w")||c.hasAttribute("data-a"))){c.setAttribute("style",imgStyle(+c.getAttribute("data-w")||100,c.getAttribute("data-a")||"left"))}
   if(c.tagName==="A"){c.setAttribute("rel","noopener noreferrer");c.setAttribute("target","_blank")}w(c)})})(d);return d.innerHTML}
 function plain(h){var d=document.createElement("div");d.innerHTML=clean(h);return d.textContent||""}
 function fmt(t){if(!t)return"";var n=Date.now()-t;if(n<6e4)return"방금 전";if(n<36e5)return Math.floor(n/6e4)+"분 전";if(n<864e5)return Math.floor(n/36e5)+"시간 전";return new Date(t).toLocaleDateString("ko-KR")}
@@ -117,7 +125,7 @@ function route(){var p;try{p=decodeURIComponent(location.pathname)}catch(e){p=lo
  else if(bm=p.match(/^\/board\/(\d+)$/))view={k:"bpost",no:+bm[1]};
  else if(p==="/recent")view={k:"recent"};else if(p==="/search")view={k:"search",q:q.get("q")||""};
  else if(p.indexOf("/w/")===0)view={k:"doc",t:p.slice(3)};else view={k:"doc",t:"대문"};render()}
-function nav(u){if(editId)finish();history.pushState(null,"",u);route();window.scrollTo(0,0)}
+function nav(u){hideBar();if(editId)finish();history.pushState(null,"",u);route();window.scrollTo(0,0)}
 function side(){if(view.k.charAt(0)==="b"){rankSide();return}var r=pages.slice().sort(function(a,b){return(b.updated||0)-(a.updated||0)}).slice(0,12);
  $("rc").innerHTML="<h3>최근 변경</h3>"+(r.map(function(p){return'<a href="'+url(p.title)+'" data-nav="'+url(p.title)+'"><span>'+esc(p.title)+"</span><span>"+fmt(p.updated)+"</span></a>"}).join("")||'<span class="st">문서가 없어요</span>')+'<div class="st" style="margin-top:8px">전체 문서 '+pages.length+"개</div>"}
 function render(){side();if(editId)return;
@@ -186,7 +194,7 @@ function addImg(f){if(!f)return;if(!/^image\/(png|jpe?g|gif|webp)$/i.test(f.type
  status("사진 올리는 중…");
  var p=f.type==="image/gif"?Promise.resolve(f):shrink(f).catch(function(){if(f.size<=5e6)return f;throw new Error("decode")});
  p.then(function(b){if(b.size>14e6)throw new Error("size");return sendImg(b)})
- .then(function(r){restoreSel();document.execCommand("insertHTML",false,'<img src="'+r.url+'"><p><br></p>');later();status("사진을 넣었어요")})
+ .then(function(r){restoreSel();document.execCommand("insertHTML",false,'<img src="'+r.url+'" data-w="50" data-a="left" style="'+imgStyle(50,"left")+'"><p><br></p>');later();status("사진을 넣었어요. 사진을 클릭하면 크기·위치를 바꿀 수 있어요")})
  .catch(function(e){status("⚠️ 사진 업로드 실패");alert(e&&e.message==="size"?"사진이 너무 커요(14MB 이하).":"사진을 올리지 못했어요. 다른 사진으로 다시 시도해 주세요. ("+(e&&e.message||"오류")+")")})}
 function cmd(c){var ed=$("ed");ed.focus();
  if(c==="link"){var s=getSelection().toString(),u=prompt("링크 주소","https://");if(u){if(!/^(https?:|mailto:|#)/i.test(u))u="https://"+u;if(s)document.execCommand("createLink",false,u);else document.execCommand("insertHTML",false,'<a href="'+esc(u)+'">'+esc(u)+"</a>")}}
@@ -248,13 +256,51 @@ function bdate(t){var d=new Date(t),n=new Date(),z=function(x){return("0"+x).sli
 function bdt(t){return new Date(t).toLocaleString("ko-KR")}
 function myNick(){try{return localStorage.nick||"ㅇㅇ"}catch(e){return"ㅇㅇ"}}
 function bu(page,sort,q){var a=[];if(sort&&sort!=="new")a.push("sort="+sort);if(q)a.push("q="+encodeURIComponent(q));if(page>1)a.push("page="+page);return"/board"+(a.length?"?"+a.join("&"):"")}
-function fillBody(el,text){el.textContent="";var re=/\[img:([a-f0-9]{16}\.(?:png|jpe?g|gif|webp))\]|(https?:\/\/[^\s<>"']+)/gi,l=0,m;
+var TOK="\\[img:([a-f0-9]{16}\\.(?:png|jpe?g|gif|webp))(?:\\|(\\d{1,3}))?(?:\\|(left|center|right|wrapl|wrapr))?\\]";
+function fillBody(el,text,pv){el.textContent="";var re=new RegExp(TOK+"|(https?:\\/\\/[^\\s<>\"']+)","gi"),l=0,m,n=0;
  function tx(s){if(s)el.appendChild(document.createTextNode(s))}
  while(m=re.exec(text)){tx(text.slice(l,m.index));
-  if(m[1]){var im=document.createElement("img");im.src="/uploads/"+m[1];im.loading="lazy";el.appendChild(im)}
-  else{var a=document.createElement("a");a.href=m[2];a.textContent=m[2];a.target="_blank";a.rel="noopener noreferrer";el.appendChild(a)}
+  if(m[1]){var im=document.createElement("img");im.src="/uploads/"+m[1];im.loading="lazy";applyImg(im,Math.min(100,Math.max(5,+m[2]||50)),m[3]||"left");
+   if(pv){im.dataset.i=n++;el.appendChild(im)}else{var ia=document.createElement("a");ia.href=im.src;ia.target="_blank";ia.rel="noopener noreferrer";ia.title="원본 보기";ia.appendChild(im);el.appendChild(ia)}
+   if(text.charAt(re.lastIndex)==="\n")re.lastIndex++}
+  else{var a=document.createElement("a");a.href=m[4];a.textContent=m[4];a.target="_blank";a.rel="noopener noreferrer";el.appendChild(a)}
   l=re.lastIndex}
  tx(text.slice(l))}
+/* 사진 크기·위치 조절 (위키 편집기 + 갤러리 공용) */
+var IA={left:"display:block;margin:6px auto 6px 0",center:"display:block;margin:6px auto",right:"display:block;margin:6px 0 6px auto",wrapl:"float:left;margin:4px 14px 8px 0",wrapr:"float:right;margin:4px 0 8px 14px"};
+function imgStyle(w,a){return"width:"+w+"%;max-width:100%;height:auto;"+(IA[a]||IA.left)}
+function applyImg(el,w,a){el.setAttribute("style",imgStyle(w,a));el.setAttribute("data-w",w);el.setAttribute("data-a",a)}
+var selCtl=null;
+function showBar(ctl){if(selCtl&&selCtl.off)selCtl.off();selCtl=ctl;var b=$("imgbar"),s=ctl.get(),AL=[["left","왼쪽"],["center","가운데"],["right","오른쪽"],["wrapl","왼쪽·글감싸기"],["wrapr","오른쪽·글감싸기"]];
+ b.innerHTML='<div class="ibr"><b>사진 크기</b><input type="range" id="isz" min="10" max="100" step="5"><b id="isv"></b>'+[25,50,75,100].map(function(n){return'<button data-ia="sz:'+n+'">'+n+"%</button>"}).join("")+'</div><div class="ibr"><b>위치</b>'+AL.map(function(x){return'<button data-ia="al:'+x[0]+'">'+x[1]+"</button>"}).join("")+'</div><div class="ibr">'+(ctl.move?'<button data-ia="up">↑ 위로</button><button data-ia="dn">↓ 아래로</button>':"")+'<button data-ia="del" class="dng">🗑 사진 삭제</button><button data-ia="x">닫기</button></div>';
+ b.hidden=false;markBar(s.w,s.a);placeBar()}
+function markBar(w,a){var z=$("isz");if(!z)return;z.value=w;$("isv").textContent=w+"%";var bs=$("imgbar").querySelectorAll("button[data-ia]");for(var i=0;i<bs.length;i++){var d=bs[i].dataset.ia;bs[i].className=(d==="al:"+a||d==="sz:"+w)?"on":(d==="del"?"dng":"")}}
+function hideBar(){if(selCtl&&selCtl.off)selCtl.off();selCtl=null;var b=$("imgbar");if(b)b.hidden=true}
+function placeBar(){if(!selCtl)return;var b=$("imgbar");if(!document.body.contains(selCtl.el)){hideBar();return}
+ var r=selCtl.el.getBoundingClientRect(),bw=b.offsetWidth,bh=b.offsetHeight,top=r.top-bh-8;if(top<64)top=Math.min(window.innerHeight-bh-8,Math.max(64,r.bottom+8));
+ b.style.top=Math.max(8,top)+"px";b.style.left=Math.max(8,Math.min(r.left,window.innerWidth-bw-8))+"px"}
+function setSel(w,a){var s=selCtl.get(),nw=w==null?s.w:w,na=a==null?s.a:a;selCtl.set(nw,na);markBar(nw,na);placeBar()}
+function selectWikiImg(im){var o=document.querySelector("#ed .isel");if(o&&o!==im)o.classList.remove("isel");im.classList.add("isel");
+ showBar({el:im,get:function(){return{w:+im.getAttribute("data-w")||100,a:im.getAttribute("data-a")||"left"}},set:function(w,a){applyImg(im,w,a);later()},del:function(){im.remove();later()},off:function(){im.classList.remove("isel")}})}
+function toks(text){var re=new RegExp(TOK,"gi"),o=[],m;while(m=re.exec(text))o.push({s:m.index,e:re.lastIndex,name:m[1],w:Math.min(100,Math.max(5,+m[2]||50)),a:m[3]||"left"});return o}
+function mkTok(name,w,a){return"[img:"+name+"|"+w+(a&&a!=="left"?"|"+a:"")+"]"}
+function selectTok(i){var el=document.querySelector('#wp img[data-i="'+i+'"]');if(!el)return;el.classList.add("isel");
+ showBar({el:el,get:function(){var t=toks($("wb").value)[i];return t?{w:t.w,a:t.a}:{w:50,a:"left"}},
+  set:function(w,a){var ta=$("wb"),t=toks(ta.value)[i];if(!t)return;ta.value=ta.value.slice(0,t.s)+mkTok(t.name,w,a)+ta.value.slice(t.e);applyImg(el,w,a)},
+  del:function(){var ta=$("wb"),t=toks(ta.value)[i];if(!t)return;var e=t.e;if(ta.value.charAt(e)==="\n")e++;ta.value=ta.value.slice(0,t.s)+ta.value.slice(e);fillBody($("wp"),ta.value,true)},
+  move:function(d){moveTok(i,d)},off:function(){el.classList.remove("isel")}})}
+function moveTok(i,d){var ta=$("wb"),v=ta.value,t=toks(v)[i];if(!t)return;var L=v.split("\n"),ln=v.slice(0,t.s).split("\n").length-1;
+ if(L[ln].trim()!==v.slice(t.s,t.e)){alert("사진이 글과 같은 줄에 있어요. 사진을 따로 한 줄에 두면 위·아래로 옮길 수 있어요.");return}
+ var o=ln+d;if(o<0||o>=L.length)return;var ni=i;if(new RegExp(TOK,"i").test(L[o]))ni=i+d;
+ var tmp=L[ln];L[ln]=L[o];L[o]=tmp;ta.value=L.join("\n");fillBody($("wp"),ta.value,true);selectTok(ni)}
+document.addEventListener("click",function(e){var t=e.target,b=t.closest&&t.closest("[data-ia]");
+ if(b&&selCtl){var a=b.dataset.ia;if(a.indexOf("sz:")===0)setSel(+a.slice(3),null);else if(a.indexOf("al:")===0)setSel(null,a.slice(3));else if(a==="up"&&selCtl.move)selCtl.move(-1);else if(a==="dn"&&selCtl.move)selCtl.move(1);else if(a==="del"){selCtl.del();hideBar()}else if(a==="x")hideBar();return}
+ if(t.closest&&t.closest("#imgbar"))return;
+ if(t.tagName==="IMG"){if(editId&&$("ed")&&$("ed").contains(t)){selectWikiImg(t);return}
+  if($("wp")&&$("wp").contains(t)&&t.dataset.i!==undefined){e.preventDefault();selectTok(+t.dataset.i);return}}
+ if(selCtl)hideBar()});
+document.addEventListener("input",function(e){if(e.target.id==="isz"&&selCtl)setSel(+e.target.value,null)});
+window.addEventListener("scroll",function(){if(selCtl)placeBar()},true);window.addEventListener("resize",function(){if(selCtl)placeBar()});
 function bRender(){var k=JSON.stringify(view);if(bKey===k)return;bKey=k;
  if(view.k==="board")bList();else if(view.k==="bpost")bPost();else bWrite()}
 function bRefresh(){brankV=-2;if(view.k==="board")bList(true);else if(view.k==="bpost")bPost(true);if(view.k.charAt(0)==="b")rankSide()}
@@ -299,19 +345,19 @@ function bWrite(){var v=view;
  function build(p){
   mn.innerHTML='<div class="ttl"><h1>'+(v.edit?"✏️ 글 수정":"✏️ 글쓰기")+'</h1></div><div class="cmf">'
    +'<div class="row" style="margin:0"><input id="wn" maxlength="12" placeholder="닉네임" style="max-width:140px"'+(v.edit?" disabled":"")+'><input id="wt" maxlength="100" placeholder="제목" style="flex:1;min-width:0"></div>'
-   +'<div class="row" style="margin:0"><button class="btn" data-b="wimg">🖼 사진 넣기</button><span class="st">사진은 글 안 커서 위치에 들어가요. 붙여넣기(Ctrl+V)도 돼요. 인터넷 주소는 자동으로 링크가 돼요.</span></div>'
+   +'<div class="row" style="margin:0"><button class="btn" data-b="wimg">🖼 사진 넣기</button><span class="st">사진은 커서 위치에 들어가요(Ctrl+V 붙여넣기도 가능). 아래 미리보기에서 사진을 클릭하면 크기·위치를 바꿀 수 있어요.</span></div>'
    +'<textarea id="wb" maxlength="20000" placeholder="내용을 입력하세요"></textarea>'
    +'<div class="st">미리보기</div><div class="bbody" id="wp" style="border:1px dashed var(--bd);border-radius:4px"></div>'
    +'<div class="row" style="margin:0">'+(isAdmin?'<label class="st"><input type="checkbox" id="wnt" style="width:auto"> 공지로 고정</label>':"")+'<span class="sp"></span><button class="btn" data-nav="/board">취소</button><button class="btn pri" data-b="submit">'+(v.edit?"수정 완료":"등록")+'</button></div></div><input type="file" id="bfi" accept="image/*" hidden>';
-  $("wn").value=p?p.nick:myNick();$("wt").value=p?p.title:"";$("wb").value=p?p.text:"";if(p&&p.notice&&$("wnt"))$("wnt").checked=true;fillBody($("wp"),$("wb").value);$("wt").focus()}
+  $("wn").value=p?p.nick:myNick();$("wt").value=p?p.title:"";$("wb").value=p?p.text:"";if(p&&p.notice&&$("wnt"))$("wnt").checked=true;fillBody($("wp"),$("wb").value,true);$("wt").focus()}
  if(v.edit)bapi("GET","/api/board/post/"+v.edit+"?nv=1").then(function(r){if(view!==v)return;if(r.s!==200||!r.j.post.can){mn.innerHTML='<div class="empty"><h2>수정할 수 없는 글이에요</h2><button class="btn" data-nav="/board">목록으로</button></div>';return}build(r.j.post)});
  else build(null)}
 function bImg(f){if(!f)return;if(!/^image\/(png|jpe?g|gif|webp)$/i.test(f.type)){alert("png, jpg, gif, webp 사진만 올릴 수 있어요.");return}
  var ta=$("wb");if(!ta)return;var btn=document.querySelector('[data-b="wimg"]');if(btn)btn.textContent="올리는 중…";
  var p=f.type==="image/gif"?Promise.resolve(f):shrink(f).catch(function(){if(f.size<=5e6)return f;throw new Error("decode")});
  p.then(function(b){if(b.size>14e6)throw new Error("size");return sendImg(b)}).then(function(r){
-  var tok="[img:"+r.url.split("/").pop()+"]",s=ta.selectionStart||0,e=ta.selectionEnd||0,t=ta.value;
-  ta.value=t.slice(0,s)+(s&&t.charAt(s-1)!=="\n"?"\n":"")+tok+"\n"+t.slice(e);fillBody($("wp"),ta.value)})
+  var tok="[img:"+r.url.split("/").pop()+"|50]",s=ta.selectionStart||0,e=ta.selectionEnd||0,t=ta.value;
+  ta.value=t.slice(0,s)+(s&&t.charAt(s-1)!=="\n"?"\n":"")+tok+"\n"+t.slice(e);hideBar();fillBody($("wp"),ta.value,true)})
  .catch(function(e){alert(e&&e.message==="size"?"사진이 너무 커요(14MB 이하).":"사진을 올리지 못했어요. 다른 사진으로 시도해 주세요.")})
  .then(function(){var b2=document.querySelector('[data-b="wimg"]');if(b2)b2.textContent="🖼 사진 넣기"})}
 document.addEventListener("click",function(e){var b=e.target.closest("[data-b]");if(!b)return;var a=b.dataset.b;
@@ -328,7 +374,7 @@ document.addEventListener("click",function(e){var b=e.target.closest("[data-b]")
  if(a==="cdel"){if(!confirm("댓글을 삭제할까요?"))return;bapi("DELETE","/api/board/post/"+curPost.no+"/comment/"+b.dataset.id).then(function(r){if(r.s===200)bPost(true);else fail(r)});return}
  if(a==="cmt"){var tx=$("ct").value.trim(),nk=$("cn").value.trim()||"ㅇㅇ";if(!tx){alert("댓글 내용을 입력하세요");return}b.disabled=true;
   bapi("POST","/api/board/post/"+curPost.no+"/comment",{nick:nk,text:tx}).then(function(r){b.disabled=false;if(r.s===200){try{localStorage.nick=nk}catch(e){}$("ct").value="";bPost(true)}else fail(r)})}});
-document.addEventListener("input",function(e){if(e.target.id==="wb"&&$("wp"))fillBody($("wp"),e.target.value)});
+document.addEventListener("input",function(e){if(e.target.id==="wb"&&$("wp")){hideBar();fillBody($("wp"),e.target.value,true)}});
 document.addEventListener("change",function(e){if(e.target.id==="bfi"){bImg(e.target.files[0]);e.target.value=""}});
 document.addEventListener("paste",function(e){if(e.target.id!=="wb")return;var f=e.clipboardData&&e.clipboardData.files[0];if(f&&/^image\//.test(f.type)){e.preventDefault();bImg(f)}});
 document.addEventListener("keydown",function(e){if(e.target.id==="bq"&&e.key==="Enter"){e.preventDefault();nav(bu(1,view.sort,e.target.value.trim()))}});
