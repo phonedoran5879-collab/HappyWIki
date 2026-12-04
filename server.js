@@ -185,7 +185,7 @@ const server=http.createServer(async(req,res)=>{
           bver++;persist();return send(res,200,{})}
         if(act==="comment"&&req.method==="POST"){
           if(!c)return send(res,400,{error:"잘못된 요청이에요"});
-          const d=await json(req,2e4),tx=clean1(d.text,500).trim(),nick=nickOf(d.nick);
+          const d=await json(req,2e4),tx=clean1(d.text,560).trim(),nick=nickOf(d.nick);
           if(!tx)return send(res,400,{error:"댓글 내용을 입력하세요"});
           if(badNick(nick))return send(res,400,{error:"사용할 수 없는 닉네임이에요"});
           if(x.cmts.length>=500)return send(res,400,{error:"댓글이 너무 많아요"});
