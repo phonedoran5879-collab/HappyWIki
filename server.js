@@ -184,7 +184,7 @@ const server=http.createServer(async(req,res)=>{
       const B=db.board,c=cid(req),user=userOf(req),me=user?hsh("u"+user.id):c?hsh("c"+c):"",ip=hsh("i"+ipOf(req)),sub=p.slice(11),u=new URL(req.url,"http://x").searchParams;
       ensureWinners();const wn=winNos();
       const nk=x=>B.nicks[x.o]||x.nick,cnt=(x,t)=>x.likes.filter(l=>(l[3]||"m")===t).length,score=x=>cnt(x,"m")-cnt(x,"b");
-      const item=x=>({no:x.no,title:x.title,nick:nk(x),adm:!!x.adm,mem:!!x.mem,ipt:x.mem||x.adm?"":(x.oip||"").slice(0,6),t:x.t,views:x.views||0,likes:score(x),m:cnt(x,"m"),b:cnt(x,"b"),cmt:x.cmts.length,notice:!!x.notice,img:x.text.includes("[img:"),crown:wn[x.no]||[]});
+      const item=x=>({no:x.no,title:x.title,nick:nk(x),adm:!!x.adm,mem:!!x.mem,ipt:x.mem||x.adm?"":(x.oip||"").slice(0,6),t:x.t,views:x.views||0,likes:score(x),m:cnt(x,"m"),b:cnt(x,"b"),cmt:x.cmts.length,notice:!!x.notice,img:x.text.includes("[img:"),vid:/(?:youtu\.be\/|youtube\.com\/(?:watch\?[^\s]*v=|shorts\/|embed\/|live\/))[\w-]{11}/i.test(x.text),crown:wn[x.no]||[]});
       const needL=()=>db.settings.needLogin&&!user&&!ad,LOGIN_ERR={error:"로그인이 필요해요. 오른쪽 위 '로그인'을 눌러 주세요",login:true};
       const nickOf=v=>user?user.nick:clean1(v,12).trim()||"ㅇㅇ",badNick=n=>!ad&&!user&&(/관리자|운영자|admin|👑/i.test(n)||Object.values(db.users).some(u=>u.nick.toLowerCase()===n.toLowerCase()));
       if(sub==="list"&&req.method==="GET"){
@@ -226,7 +226,7 @@ const server=http.createServer(async(req,res)=>{
         if(!act&&req.method==="GET"){
           if(u.get("nv")!=="1"&&c){const k=me+":"+x.no,n=Date.now();if(!(viewSeen.get(k)>n-18e5)){viewSeen.set(k,n);x.views=(x.views||0)+1;persist(true)}if(viewSeen.size>20000)viewSeen.clear()}
           return send(res,200,{post:Object.assign(item(x),{text:x.text,mine,can,notice:!!x.notice,edited:x.edited||0,my:(x.likes.find(l=>l[0]===me)||[])[3]||(x.likes.some(l=>l[0]===me)?"m":""),pin:x.pin||0,
-            cmts:x.cmts.slice().sort((a,b)=>(b.id===x.pin)-(a.id===x.pin)).map(k=>({id:k.id,nick:B.nicks[k.o]||k.nick,adm:!!k.adm,mem:!!k.mem,ipt:k.mem||k.adm?"":(k.oi||"").slice(0,6),par:k.par||0,rt:k.par?((x.cmts.find(y=>y.id===k.par)||{}).nick&&(B.nicks[(x.cmts.find(y=>y.id===k.par)).o]||x.cmts.find(y=>y.id===k.par).nick)):"",au:!!k.o&&k.o===x.o,pin:k.id===x.pin,text:k.text,t:k.t,can:ad||(!!me&&k.o===me)}))})})}
+            cmts:x.cmts.slice().sort((a,b)=>(b.id===x.pin)-(a.id===x.pin)).map(k=>({id:k.id,nick:B.nicks[k.o]||k.nick,adm:!!k.adm,mem:!!k.mem,ipt:k.mem||k.adm?"":(k.oi||"").slice(0,6),par:k.par||0,rt:k.par?((x.cmts.find(y=>y.id===k.par)||{}).nick&&(B.nicks[(x.cmts.find(y=>y.id===k.par)).o]||x.cmts.find(y=>y.id===k.par).nick)):"",au:!!k.o&&k.o===x.o,mine:!!me&&k.o===me,ed:k.ed||0,pin:k.id===x.pin,text:k.text,t:k.t,can:ad||(!!me&&k.o===me)}))})})}
         if(!act&&req.method==="PATCH"){if(!can)return send(res,403,{error:"수정 권한이 없어요"});
           const d=await json(req,1e5),t=clean1(d.title,100).trim(),tx=clean1(d.text,20000).trim();
           if(!t||!tx)return send(res,400,{error:"제목과 내용을 입력하세요"});
@@ -262,6 +262,11 @@ const server=http.createServer(async(req,res)=>{
           x.cseq=(x.cseq||0)+1;let par=0;if(d.parent){const pc=x.cmts.find(k=>k.id===+d.parent);if(!pc)return send(res,400,{error:"답글을 달 댓글이 없어요"});par=pc.par||pc.id}
           x.cmts.push({id:x.cseq,nick,text:tx,t:Date.now(),o:me,adm:ad,mem:!!user,oi:ip,par});
           {const pc=par?x.cmts.find(k=>k.id===par):null;if(pc&&pc.o!==me)note(pc.o,"reply",x,nick,x.cseq);if(x.o!==me&&!(pc&&pc.o===x.o))note(x.o,"comment",x,nick,x.cseq)}B.nicks[me]=nick;bver++;persist();return send(res,200,{})}
+        if(act==="comment"&&req.method==="PATCH"){const k=x.cmts.find(k=>k.id===+mm[3]);if(!k)return send(res,404,{error:"댓글이 없어요"});
+          if(!me||k.o!==me)return send(res,403,{error:"내 댓글만 수정할 수 있어요"});
+          const tx=clean1((await json(req,2e4)).text,560).trim();if(!tx)return send(res,400,{error:"댓글 내용을 입력하세요"});
+          if(tooSoon("ce"+me,1500))return send(res,429,{error:"잠시 후 다시 시도하세요"});
+          k.text=tx;k.ed=Date.now();bver++;persist();return send(res,200,{})}
         if(act==="comment"&&req.method==="PUT"){const k=x.cmts.find(k=>k.id===+mm[3]);if(!k)return send(res,404,{error:"댓글이 없어요"});
           if(!can)return send(res,403,{error:"글쓴이와 관리자만 배댓을 정할 수 있어요"});
           x.pin=x.pin===k.id?0:k.id;if(x.pin&&k.o!==me)note(k.o,"pin",x,nk(x),k.id);bver++;persist();return send(res,200,{pin:x.pin})}
