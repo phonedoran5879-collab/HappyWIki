@@ -68,6 +68,7 @@ aside .rk b{color:var(--hd);margin-right:4px}.rkh{margin-top:14px!important}
 #dv{max-width:900px;width:96vw}.vbody{max-height:60vh;overflow:auto;border:1px solid var(--bd);border-radius:6px;padding:10px 16px;margin:8px 0;background:var(--sf)}.vtabs{margin:8px 0 0}.vtabs .btn.on{background:var(--hd);color:#fff;border-color:var(--hd)}
 .dfl{padding:2px 8px;border-radius:3px;white-space:pre-wrap;word-break:break-word;font-size:14px}.dfa{background:#d6f5d6;color:#14532d}.dfr{background:#ffdcdc;color:#7f1d1d;text-decoration:line-through}.dfk{color:var(--mu);text-align:center;font-size:12.5px;padding:4px}
 :root[data-theme=dark] .dfa{background:#14391f;color:#a7f3c0}:root[data-theme=dark] .dfr{background:#4a1a1a;color:#fecaca}
+.rdn{background:var(--acs,#eef2ff);background:var(--bx);border:1px solid var(--bd);border-left:4px solid var(--hd);padding:7px 12px;margin:8px 0;border-radius:3px;font-size:13.5px;color:var(--mu)}
 footer{text-align:center;color:var(--mu);font-size:12.5px;padding:10px 0 30px}
 @media(max-width:860px){.wrap{grid-template-columns:1fr}aside{position:static}main{padding:14px 14px 30px}.hi{flex-wrap:wrap}.sb{order:3;flex-basis:100%;max-width:none}.ttl h1{font-size:24px}}
 </style></head><body>
@@ -128,7 +129,7 @@ function route(){var p;try{p=decodeURIComponent(location.pathname)}catch(e){p=lo
  else if(bm=p.match(/^\/board\/edit\/(\d+)$/))view={k:"bwrite",edit:+bm[1]};
  else if(bm=p.match(/^\/board\/(\d+)$/))view={k:"bpost",no:+bm[1]};
  else if(p==="/recent")view={k:"recent"};else if(p==="/search")view={k:"search",q:q.get("q")||""};
- else if(p.indexOf("/w/")===0)view={k:"doc",t:p.slice(3)};else view={k:"doc",t:"대문"};render()}
+ else if(p.indexOf("/w/")===0)view={k:"doc",t:p.slice(3),from:q.get("from")||"",nr:q.get("noredir")==="1"};else view={k:"doc",t:"대문",from:"",nr:false};render()}
 function nav(u){hideBar();if(editId)finish();history.pushState(null,"",u);route();window.scrollTo(0,0)}
 function side(){if(view.k.charAt(0)==="b"){rankSide();return}var r=pages.slice().sort(function(a,b){return(b.updated||0)-(a.updated||0)}).slice(0,12);
  $("rc").innerHTML="<h3>최근 변경</h3>"+(r.map(function(p){return'<a href="'+url(p.title)+'" data-nav="'+url(p.title)+'"><span>'+esc(p.title)+"</span><span>"+fmt(p.updated)+"</span></a>"}).join("")||'<span class="st">문서가 없어요</span>')+'<div class="st" style="margin-top:8px">전체 문서 '+pages.length+"개</div>"}
@@ -137,18 +138,41 @@ function render(){side();if(editId)return;
  if(!loaded){mn.innerHTML='<div class="empty">불러오는 중…</div>';return}
  if(view.k.charAt(0)==="b")return bRender();
  if(view.k==="recent")return recent();if(view.k==="search")return search();
- var p=byTitle(view.t);if(!p){mn.innerHTML='<div class="ttl"><h1>'+esc(view.t)+'</h1></div><div class="empty"><h2>이 문서는 아직 없어요</h2><p>'+(view.t==="대문"?"위키의 첫 화면이 될 대문 문서를 만들어 보세요!":"새로 만들어서 내용을 채워 주세요.")+'</p><button class="btn pri" data-mk="'+esc(view.t)+'">＋ 이 문서 만들기</button></div>';return}
+ var p=byTitle(view.t);rnote="";
+ if(p&&!view.nr){var ri=resolveRedirect(p);
+  if(ri.final&&ri.final!==p){var fr=p.title;view={k:"doc",t:ri.final.title,from:fr,nr:false};try{history.replaceState(null,"",url(ri.final.title)+"?from="+encodeURIComponent(fr))}catch(e){}p=ri.final}
+  else if(ri.broken)rnote='<div class="pnd">↪ 이 문서는 \''+esc(ri.broken)+'\' 문서로 넘겨주도록 되어 있는데, 그 문서가 아직 없어요.</div>';
+  else if(ri.loop)rnote='<div class="pnd">↪ 넘겨주기가 서로 돌고 있어요. 넘겨주기 문서를 고쳐 주세요.</div>'}
+ if(!p){mn.innerHTML='<div class="ttl"><h1>'+esc(view.t)+'</h1></div><div class="empty"><h2>이 문서는 아직 없어요</h2><p>'+(view.t==="대문"?"위키의 첫 화면이 될 대문 문서를 만들어 보세요!":"새로 만들어서 내용을 채워 주세요.")+'</p><button class="btn pri" data-mk="'+esc(view.t)+'">＋ 이 문서 만들기</button> <button class="btn" data-rdto="'+esc(view.t)+'">↪ 다른 문서로 넘겨주기 만들기</button></div>';return}
  article(p)}
 function article(p){
- mn.innerHTML='<div class="ttl"><h1>'+esc(p.title)+'</h1><div class="acts"><button id="eb">✏️ 편집</button><button id="hi">🕘 역사</button><button id="sh">🔗 링크 복사</button></div></div><div class="meta">최근 수정 '+new Date(p.updated||0).toLocaleString("ko-KR")+'</div>'+banner(p)+'<div class="doc" id="dc">'+clean(p.html||"")+"</div>";
+ mn.innerHTML='<div class="ttl"><h1>'+esc(p.title)+'</h1><div class="acts"><button id="eb">✏️ 편집</button><button id="rda" title="다른 이름으로 이 문서에 오게 하기">↪ 넘겨주기 추가</button><button id="hi">🕘 역사</button><button id="sh">🔗 링크 복사</button></div></div><div class="meta">최근 수정 '+new Date(p.updated||0).toLocaleString("ko-KR")+'</div>'+banner(p)+rdNote(p)+'<div class="doc" id="dc">'+clean(p.html||"")+"</div>";
  var dc=$("dc");wikify(dc);var t=number(dc);if(t)dc.insertAdjacentHTML("afterbegin",'<div class="tocbox"><b>목차</b>'+t+"</div>");
- var key=(p.title||"").toLowerCase(),bl=pages.filter(function(x){return x.id!==p.id&&plain(x.html).toLowerCase().indexOf("[["+key+"]]")>=0});
+ document.title=pfx()+p.title+" - "+SITE;
+ var key=(p.title||"").toLowerCase(),rds=pages.filter(function(x){var t=redirTarget(x);return x.id!==p.id&&t&&t.toLowerCase()===key}),
+  bl=pages.filter(function(x){if(x.id===p.id||rds.indexOf(x)>=0)return false;var s=plain(x.html).toLowerCase();return s.indexOf("[["+key+"]]")>=0||s.indexOf("[["+key+"|")>=0});
+ if(rds.length)mn.insertAdjacentHTML("beforeend",'<div class="bl"><b>이 문서로 넘겨주는 문서</b><br>'+rds.map(function(x){return'<a href="'+url(x.title)+'?noredir=1" data-nav="'+url(x.title)+'?noredir=1">↪ '+esc(x.title)+"</a>"}).join(" · ")+"</div>");
  if(bl.length)mn.insertAdjacentHTML("beforeend",'<div class="bl"><b>이 문서를 링크한 문서</b><br>'+bl.map(function(x){return'<a href="'+url(x.title)+'" data-nav="'+url(x.title)+'">'+esc(x.title)+"</a>"}).join(" · ")+"</div>")}
+var rnote="";
+function redirTarget(p){var m=plain(p.html||"").trim().match(/^#(?:넘겨주기|redirect)\s*\[\[([^\]|]+?)(?:\|[^\]]*)?\]\]/i);return m?m[1].trim():null}
+function resolveRedirect(p){var seen={},cur=p;for(var n=0;n<6;n++){var t=redirTarget(cur);if(!t)return{final:cur};var nx=byTitle(t);if(!nx)return{broken:t,final:null};seen[cur.id]=1;if(seen[nx.id])return{loop:true,final:null};cur=nx}return{loop:true,final:null}}
+function rdNote(p){var s=rnote||"";rnote="";
+ if(view.from)s+='<div class="rdn">↪ <a href="'+url(view.from)+'?noredir=1" data-nav="'+url(view.from)+'?noredir=1">'+esc(view.from)+"</a>에서 넘어왔어요</div>";
+ var t=redirTarget(p);if(t&&!s)s+='<div class="rdn">↪ 이 문서는 <a href="'+url(t)+'" data-nav="'+url(t)+'">'+esc(t)+"</a> 문서로 넘겨주는 문서예요 (그래서 평소엔 바로 그 문서가 열려요)</div>";
+ return s}
+function mkRedirect(alias,target){alias=(alias||"").trim();if(!alias)return;
+ if(/[\[\]|]/.test(alias)){alert("제목에는 [ ] | 문자를 쓸 수 없어요.");return}
+ if(byTitle(alias)){alert("'"+alias+"' 문서가 이미 있어요.");return}if(alias.toLowerCase()===target.toLowerCase()){alert("같은 문서로는 넘겨줄 수 없어요.");return}
+ api("PUT","/api/pages/"+nid(),{title:alias,html:"<p>#넘겨주기 [["+esc(target)+"]]</p>"}).then(function(x){ver=0;alert(x&&x.pending?"넘겨주기 문서 요청을 보냈어요. 관리자가 허가하면 '"+alias+"' → '"+target+"'로 연결돼요.":"'"+alias+"' → '"+target+"' 넘겨주기를 만들었어요.")}).catch(function(){alert("만들지 못했어요. 잠시 후 다시 시도해 주세요.")})}
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-rdto],#rda");if(!b)return;
+ if(b.id==="rda"){var p=byTitle(view.t);if(!p)return;var al=prompt("'"+p.title+"' 문서로 넘겨줄 새 문서 제목을 입력하세요.\n(예: 다른 이름, 줄임말 — 그 제목을 누르면 이 문서가 열려요)");if(al)mkRedirect(al,p.title);return}
+ var from=b.dataset.rdto,tg=prompt("'"+from+"' 문서를 어느 문서로 넘겨줄까요?\n넘겨줄(열릴) 문서 제목을 입력하세요.");if(!tg)return;var tp=byTitle(tg.trim());
+ if(!tp){alert("'"+tg.trim()+"' 문서가 아직 없어요. 먼저 그 문서를 만들어 주세요.");return}mkRedirect(from,tp.title)});
 function wikify(el){var w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),ns=[],n,fn=[];
  while(n=w.nextNode())if(/\[\[[^\]]+\]\]|\[\*[^\]]+\]/.test(n.nodeValue)&&!n.parentNode.closest("a,code,pre"))ns.push(n);
  ns.forEach(function(n){var f=document.createDocumentFragment(),t=n.nodeValue,re=/\[\[([^\]]+)\]\]|\[\*([^\]]+)\]/g,l=0,m;
   while(m=re.exec(t)){f.appendChild(document.createTextNode(t.slice(l,m.index)));var a=document.createElement("a");
-   if(m[1]){a.textContent=m[1];a.href=url(m[1]);a.dataset.nav=url(m[1]);if(!byTitle(m[1]))a.className="new";f.appendChild(a)}
+   if(m[1]){var bar=m[1].indexOf("|"),tg=(bar<0?m[1]:m[1].slice(0,bar)).trim(),lb=bar<0?m[1]:(m[1].slice(bar+1).trim()||tg);a.textContent=lb;a.href=url(tg);a.dataset.nav=url(tg);if(!byTitle(tg))a.className="new";f.appendChild(a)}
    else{fn.push(m[2]);var k=fn.length,s=document.createElement("sup");s.className="fn";s.id="r"+k;s.title=m[2];a.textContent="["+k+"]";a.dataset.fn="f"+k;s.appendChild(a);f.appendChild(s)}
    l=re.lastIndex}
   f.appendChild(document.createTextNode(t.slice(l)));n.parentNode.replaceChild(f,n)});
@@ -172,7 +196,7 @@ var COLORS=['#e11d48','#ea580c','#ca8a04','#16a34a','#0891b2','#2563eb','#7c3aed
 function swatches(){return'<span class="st" style="margin-left:6px;align-self:center">글자색</span>'+COLORS.map(function(c){return'<button class="sw" data-col="'+c+'" style="background:'+c+'" title="글자색"></button>'}).join("")}
 function edit(){var p=byTitle(view.t);if(!p)return;editId=p.id;dirty=false;editSeen=false;
  var cm=[["bold","<b>B</b>"],["italic","<i>I</i>"],["underline","<u>U</u>"],["strikeThrough","<s>S</s>"],["H1","H1"],["H2","H2"],["H3","H3"],["P","본문"],["hl","🖍"],["insertUnorderedList","• 목록"],["insertOrderedList","1. 목록"],["BLOCKQUOTE","❝"],["CODE","&lt;/&gt;"],["table","▦ 표"],["insertHorizontalRule","―"],["link","🔗 링크"],["unlink","링크 해제"],["img","🖼 사진"],["removeFormat","서식 제거"]];
- mn.innerHTML='<div class="ttl"><h1>✏️ 편집</h1></div><input id="ti" value="'+esc(p.title)+'" placeholder="문서 제목"><div class="url" id="ur"></div><div class="tb">'+cm.map(function(c){return'<button data-c="'+c[0]+'">'+c[1]+"</button>"}).join("")+swatches()+'</div><div id="ed" class="doc" contenteditable="true">'+clean(p.html||"")+'</div><div class="help">문서 연결: <code>[[문서 제목]]</code> · 각주: <code>[*각주 내용]</code> · 사진은 붙여넣기/드래그도 가능 · 문서 제목을 바꾸면 문서 주소(링크)도 같이 바뀌어요.</div><div class="row"><span class="st" id="ss">자동 저장됨</span><span class="sp"></span><button class="btn dng" id="dl">🗑 삭제</button><button class="btn pri" id="dn">저장하고 나가기</button></div><input type="file" id="fi" accept="image/*" hidden>';
+ mn.innerHTML='<div class="ttl"><h1>✏️ 편집</h1></div><input id="ti" value="'+esc(p.title)+'" placeholder="문서 제목"><div class="url" id="ur"></div><div class="tb">'+cm.map(function(c){return'<button data-c="'+c[0]+'">'+c[1]+"</button>"}).join("")+swatches()+'</div><div id="ed" class="doc" contenteditable="true">'+clean(p.html||"")+'</div><div class="help">문서 연결: <code>[[문서 제목]]</code> · 보이는 글자만 바꾸기: <code>[[문서 제목|보일 글자]]</code> · 이 문서를 다른 문서로 넘기기: <code>#넘겨주기 [[다른 문서]]</code> · 각주: <code>[*각주 내용]</code> · 사진은 붙여넣기/드래그도 가능 · 문서 제목을 바꾸면 문서 주소(링크)도 같이 바뀌어요.</div><div class="row"><span class="st" id="ss">자동 저장됨</span><span class="sp"></span><button class="btn dng" id="dl">🗑 삭제</button><button class="btn pri" id="dn">저장하고 나가기</button></div><input type="file" id="fi" accept="image/*" hidden>';
  addr();$("ed").focus()}
 function addr(){var u=$("ur");if(u)u.textContent="문서 주소: "+location.origin+url($("ti").value.trim()||"")}
 function finish(){var pr=save(true);editId=null;clearTimeout(timer);view={k:"doc",t:view.t};return pr}
