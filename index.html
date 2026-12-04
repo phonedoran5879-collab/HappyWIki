@@ -64,6 +64,10 @@ aside .rk b{color:var(--hd);margin-right:4px}.rkh{margin-top:14px!important}
 #imgbar{position:fixed;z-index:60;background:var(--sf);color:var(--tx);border:1px solid var(--bd);border-radius:10px;box-shadow:0 8px 28px #0005;padding:8px 10px;display:flex;flex-direction:column;gap:6px;max-width:min(96vw,420px);font-size:13px}
 #imgbar[hidden]{display:none}.ibr{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.ibr b{font-size:12px;color:var(--mu);margin-right:2px}
 #imgbar button{border:1px solid var(--bd);background:var(--sf);border-radius:5px;padding:3px 8px;font-size:12.5px}#imgbar button:hover{background:var(--hv)}#imgbar button.on{background:var(--hd);color:#fff;border-color:var(--hd)}#imgbar button.dng{color:var(--rd)}#imgbar input[type=range]{width:120px}
+.pvt{margin:6px 0 2px;max-height:3.6em;overflow:hidden;word-break:break-all}
+#dv{max-width:900px;width:96vw}.vbody{max-height:60vh;overflow:auto;border:1px solid var(--bd);border-radius:6px;padding:10px 16px;margin:8px 0;background:var(--sf)}.vtabs{margin:8px 0 0}.vtabs .btn.on{background:var(--hd);color:#fff;border-color:var(--hd)}
+.dfl{padding:2px 8px;border-radius:3px;white-space:pre-wrap;word-break:break-word;font-size:14px}.dfa{background:#d6f5d6;color:#14532d}.dfr{background:#ffdcdc;color:#7f1d1d;text-decoration:line-through}.dfk{color:var(--mu);text-align:center;font-size:12.5px;padding:4px}
+:root[data-theme=dark] .dfa{background:#14391f;color:#a7f3c0}:root[data-theme=dark] .dfr{background:#4a1a1a;color:#fecaca}
 footer{text-align:center;color:var(--mu);font-size:12.5px;padding:10px 0 30px}
 @media(max-width:860px){.wrap{grid-template-columns:1fr}aside{position:static}main{padding:14px 14px 30px}.hi{flex-wrap:wrap}.sb{order:3;flex-basis:100%;max-width:none}.ttl h1{font-size:24px}}
 </style></head><body>
@@ -72,10 +76,10 @@ footer{text-align:center;color:var(--mu);font-size:12.5px;padding:10px 0 30px}
 <button class="hb" data-nav="/board">🗨 자유갤러리</button><button class="hb" data-nav="/recent">최근 변경</button><button class="hb" id="rn">랜덤</button><button class="hb" id="nw">＋ 새 문서</button><button class="hb" id="th">◐</button><button class="hb" id="adm">🔑 관리자</button></div></div>
 <div class="wrap"><main id="mn"><div class="empty">불러오는 중…</div></main><aside id="rc"></aside></div>
 <footer><span id="sn2">행복한 서버 위키</span> · 누구나 편집할 수 있는 공유 문서</footer>
-<dialog id="dg"></dialog><div id="imgbar" hidden></div>
+<dialog id="dg"></dialog><dialog id="dv"></dialog><div id="imgbar" hidden></div>
 <script>
 (function(){
-var $=function(i){return document.getElementById(i)},mn=$("mn"),dg=$("dg"),SITE="행복한 서버 위키";
+var $=function(i){return document.getElementById(i)},mn=$("mn"),dg=$("dg"),dv=$("dv"),SITE="행복한 서버 위키";
 var db,assets,pages=[],loaded=false,editId=null,dirty=false,timer=null,lastRev=0,view={k:"doc",t:"대문"};
 var token="",cidv="",isAdmin=false,pend=[],mine=[],lastCount=-1;
 try{token=localStorage.adminToken||"";cidv=localStorage.cid||"";if(!cidv){cidv=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.cid=cidv}}catch(e){cidv=Math.random().toString(36).slice(2)}
@@ -391,14 +395,61 @@ function merge(list){var r=list.map(function(p){return Object.assign({},p)});
   else{var p=r.filter(function(x){return x.id===q.pageId})[0];if(p){if(q.type==="edit"){p.title=q.title;p.html=q.html;p.updated=q.t;p.pend="edit"}else if(q.type==="delete")p.pend="delete"}}});return r}
 function updAdm(){var b=$("adm");b.textContent=isAdmin?"🔔 "+pend.length:"🔑 관리자";b.className="hb"+(isAdmin&&pend.length?" al":"");document.title=pfx()+document.title.replace(/^\(\d+\) /,"")}
 function notify(n){try{if("Notification" in window&&Notification.permission==="granted")new Notification(SITE,{body:"새 승인 요청 "+n+"건이 도착했어요"})}catch(e){}}
+function sortedPend(){return pend.slice().sort(function(a,b){return b.t-a.t})}
+function blines(html){var d=document.createElement("div");d.innerHTML=clean(html||"");var out=[],BL=/^(P|DIV|H1|H2|H3|LI|BLOCKQUOTE|PRE|TR)$/;
+ (function w(n){for(var c=n.firstChild;c;c=c.nextSibling){if(c.nodeType===3){var t=c.nodeValue.trim();if(t)out.push(t)}
+  else if(c.nodeType===1){if(c.tagName==="IMG")out.push("🖼 [사진]");
+   else if(BL.test(c.tagName)&&!c.querySelector("p,div,h1,h2,h3,li,blockquote,pre,tr")){var t2=c.textContent.trim();if(t2)out.push(t2);for(var i=c.querySelectorAll("img").length;i>0;i--)out.push("🖼 [사진]")}
+   else w(c)}}})(d);return out}
+function dlines(a,b){var n=a.length,m=b.length;if(n*m>4e6)return null;var L=[],i,j;for(i=0;i<=n;i++)L.push(new Array(m+1).fill(0));
+ for(i=n-1;i>=0;i--)for(j=m-1;j>=0;j--)L[i][j]=a[i]===b[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+ var o=[],x=0,y=0;while(x<n&&y<m){if(a[x]===b[y]){o.push([0,a[x]]);x++;y++}else if(L[x+1][y]>=L[x][y+1])o.push([-1,a[x++]]);else o.push([1,b[y++]])}
+ while(x<n)o.push([-1,a[x++]]);while(y<m)o.push([1,b[y++]]);return o}
+var chgCache={};
+function chgOf(q){if(q.type!=="edit")return null;var k=q.id+":"+q.t,pg=byId(q.pageId);if(!pg)return null;if(chgCache[k]===undefined){var d=dlines(blines(pg.html),blines(q.html));chgCache[k]=d?{a:d.filter(function(x){return x[0]===1}).length,r:d.filter(function(x){return x[0]===-1}).length}:false}return chgCache[k]||null}
+function chgBadge(q){if(q.type==="create"){return'<div class="st">새 문서 · '+plain(q.html).length+"자</div>"}var c=chgOf(q);return c?'<div class="st">변경: <span class="dfa">+'+c.a+'줄</span> <span class="dfr">−'+c.r+"줄</span>"+(q.oldTitle&&q.oldTitle!==q.title?" · 제목 변경":"")+"</div>":""}
 function panel(){dg.dataset.k="pend";dg.style.maxWidth="640px";var L={create:"새 문서",edit:"수정",delete:"삭제",name:"위키 이름"};
  dg.innerHTML='<h3 style="margin-top:0">🔔 승인 요청 ('+pend.length+')</h3>'+(pend.length>1?'<div class="row" style="margin-top:0"><button class="btn pri" id="apall">✅ 모두 허가 ('+pend.length+')</button><button class="btn dng" id="rjall">❌ 모두 거절</button></div>':'')+(pend.length?pend.slice().sort(function(a,b){return b.t-a.t}).map(function(q){
-  var bd=q.type==="name"?'<div>새 이름: <b>'+esc(q.name)+"</b></div>":q.type==="delete"?'<div class="st">이 문서를 삭제하려고 해요.</div>':'<details><summary class="st">'+esc((plain(q.html)||"(내용 없음)").slice(0,120))+' … 전체 보기</summary><div class="doc" style="border:1px solid var(--bd);padding:8px;margin-top:6px;max-height:260px;overflow:auto">'+clean(q.html)+"</div></details>";
-  return'<div class="pq"><div class="row" style="margin:0"><b><span class="tag">'+L[q.type]+"</span> "+esc(q.title||"")+(q.oldTitle&&q.oldTitle!==q.title?' <span class="st">(← '+esc(q.oldTitle)+")</span>":"")+'</b><span class="sp"></span><span class="st">'+fmt(q.t)+"</span></div>"+bd+'<div class="row"><button class="btn pri" data-ap="'+q.id+'">✅ 허가</button><button class="btn dng" data-rj="'+q.id+'">❌ 거절</button></div></div>'}).join(""):'<p class="st">대기 중인 요청이 없어요.</p>')+'<div class="row"><button class="btn" id="lo">로그아웃</button><span class="sp"></span><button class="btn" id="cl">닫기</button></div>';
+  var bd=q.type==="name"?'<div>새 이름: <b>'+esc(q.name)+'</b> <span class="st">(현재: '+esc(SITE)+")</span></div>":q.type==="delete"?'<div class="st">이 문서를 삭제하려고 해요.</div>':'<div class="st pvt">'+esc((plain(q.html)||"(내용 없음)").slice(0,140))+"</div>"+chgBadge(q);
+  return'<div class="pq"><div class="row" style="margin:0"><b><span class="tag">'+L[q.type]+"</span> "+esc(q.title||"")+(q.oldTitle&&q.oldTitle!==q.title?' <span class="st">(← '+esc(q.oldTitle)+")</span>":"")+'</b><span class="sp"></span><span class="st">'+fmt(q.t)+"</span></div>"+bd+'<div class="row">'+(q.type==="name"?"":'<button class="btn" data-view="'+q.id+'">👁 내용 보기</button>')+'<span class="sp"></span><button class="btn pri" data-ap="'+q.id+'">✅ 허가</button><button class="btn dng" data-rj="'+q.id+'">❌ 거절</button></div></div>'}).join(""):'<p class="st">대기 중인 요청이 없어요.</p>')+'<div class="row"><button class="btn" id="lo">로그아웃</button><span class="sp"></span><button class="btn" id="cl">닫기</button></div>';
  if(!dg.open)dg.showModal()}
+var vId=null,vTab="";
+function openView(id){vId=id;vTab="";renderView();if(!dv.open)dv.showModal()}
+function renderView(){var S=sortedPend();if(!S.length){if(dv.open)dv.close();return}
+ var i=S.findIndex(function(q){return q.id===vId});if(i<0){i=0;vId=S[0].id;vTab=""}var q=S[i],pg=q.pageId?byId(q.pageId):null;
+ var L={create:"새 문서",edit:"수정",delete:"삭제"},tabs=q.type==="edit"?[["diff","변경점"],["new","새 내용"],["old","현재 내용"]]:q.type==="delete"?[["old","삭제될 문서 내용"]]:[["new","새 문서 내용"]];
+ if(!vTab||!tabs.some(function(t){return t[0]===vTab}))vTab=tabs[0][0];
+ var body="";
+ if(vTab==="new")body='<div class="doc">'+clean(q.html)+"</div>";
+ else if(vTab==="old")body=pg?'<div class="doc">'+clean(pg.html||"")+"</div>":'<div class="st">원본 문서를 찾을 수 없어요.</div>';
+ else{var d=pg&&dlines(blines(pg.html),blines(q.html));
+  if(!d)body='<div class="st">변경점을 계산할 수 없어요. "새 내용"과 "현재 내용"을 비교해 보세요.</div>';
+  else{
+   var parts=[];d.forEach(function(x){parts.push(x)});
+   // 같은 줄이 길게 이어지면 접기
+   var res=[],k=0;while(k<parts.length){if(parts[k][0]===0){var e=k;while(e<parts.length&&parts[e][0]===0)e++;if(e-k>6){res.push('<div class="dfk">… 같은 내용 '+(e-k)+"줄 …</div>")}else for(var z=k;z<e;z++)res.push('<div class="dfl">'+esc(parts[z][1])+"</div>");k=e}
+    else{res.push('<div class="'+(parts[k][0]===1?"dfa":"dfr")+' dfl">'+(parts[k][0]===1?"＋ ":"－ ")+esc(parts[k][1])+"</div>");k++}}
+   body=res.join("")||'<div class="st">내용 변경은 없어요.</div>'}
+  if(q.oldTitle&&q.oldTitle!==q.title)body='<div class="dfl"><span class="dfr">'+esc(q.oldTitle)+'</span> → <span class="dfa">'+esc(q.title)+"</span> (제목 변경)</div>"+body}
+ dv.innerHTML='<div class="row" style="margin:0"><b><span class="tag">'+L[q.type]+"</span> "+esc(q.title||"")+'</b><span class="sp"></span><span class="st">'+(i+1)+" / "+S.length+" · "+fmt(q.t)+'</span></div>'
+  +'<div class="row vtabs">'+tabs.map(function(t){return'<button class="btn'+(t[0]===vTab?" on":"")+'" data-vtab="'+t[0]+'">'+t[1]+"</button>"}).join("")+"</div>"
+  +'<div class="vbody">'+body+'</div><div class="row"><button class="btn" data-vnav="-1"'+(i===0?" disabled":"")+'>◀ 이전</button><button class="btn" data-vnav="1"'+(i===S.length-1?" disabled":"")+'>다음 ▶</button><span class="sp"></span>'
+  +'<button class="btn pri" data-vap="1">✅ 허가</button><button class="btn dng" data-vap="0">❌ 거절</button><button class="btn" data-vcl="1">닫기</button></div>';
+ var vb=dv.querySelector(".vbody");if(vb)vb.scrollTop=0}
+function vAct(ap){var S=sortedPend(),id=vId,i=S.findIndex(function(q){return q.id===id});if(i<0)return;var nx=S[i+1]||S[i-1];
+ var bs=dv.querySelectorAll("button");for(var z=0;z<bs.length;z++)bs[z].disabled=true;
+ api("POST","/api/pending/"+id+"/"+(ap?"approve":"reject")).then(function(){pend=pend.filter(function(q){return q.id!==id});lastCount=pend.length;ver=0;updAdm();vId=nx?nx.id:null;vTab="";if(dg.open&&dg.dataset.k==="pend")panel();renderView()})
+ .catch(function(){alert("처리하지 못했어요. 같은 제목의 문서가 이미 있거나 원본 문서가 삭제됐을 수 있어요.");renderView()})}
+document.addEventListener("click",function(e){var t=e.target,b;
+ if(b=t.closest("[data-view]")){openView(b.dataset.view);return}
+ if(!dv.contains(t))return;
+ if(b=t.closest("[data-vtab]")){vTab=b.dataset.vtab;renderView();return}
+ if(b=t.closest("[data-vnav]")){var S=sortedPend(),i=S.findIndex(function(q){return q.id===vId})+(+b.dataset.vnav);if(S[i]){vId=S[i].id;vTab="";renderView()}return}
+ if(b=t.closest("[data-vap]")){vAct(b.dataset.vap==="1");return}
+ if(t.closest("[data-vcl]"))dv.close()});
 function admClick(){if(isAdmin){panel();return}var pw=prompt("관리자 비밀번호를 입력하세요");if(!pw)return;
  api("POST","/api/login",{pw:pw}).then(function(r){token=r.token;try{localStorage.adminToken=token}catch(e){}isAdmin=true;ver=0;lastCount=-1;updAdm();try{if("Notification" in window&&Notification.permission==="default")Notification.requestPermission()}catch(e){}}).catch(function(){alert("비밀번호가 틀렸거나 시도 횟수가 너무 많아요. 잠시 후 다시 해 주세요.")})}
-function logout(){api("POST","/api/logout").catch(function(){});token="";try{localStorage.removeItem("adminToken")}catch(e){}isAdmin=false;pend=[];lastCount=-1;ver=0;dg.close();updAdm()}
+function logout(){dv.close();api("POST","/api/logout").catch(function(){});token="";try{localStorage.removeItem("adminToken")}catch(e){}isAdmin=false;pend=[];lastCount=-1;ver=0;dg.close();updAdm()}
 function poll(){
  if(inflight>0)return setTimeout(poll,500);
  api("GET","/api/state?v="+ver).then(function(s){
@@ -407,7 +458,7 @@ function poll(){
   if(token&&!s.admin){token="";try{localStorage.removeItem("adminToken")}catch(e){}isAdmin=false;pend=[];lastCount=-1;updAdm()}
   if(s.pages){var lp=editId&&byId(editId);mine=s.mine||[];pend=s.pending||[];pages=merge(s.pages);if(lp&&!byId(editId)&&!editSeen)pages.push(lp);loaded=true;if(s.name)setName(s.name);
    if(isAdmin){if(lastCount>=0&&pend.length>lastCount)notify(pend.length-lastCount);lastCount=pend.length}
-   onPages();updAdm();if(isAdmin&&dg.open&&dg.dataset.k==="pend")panel()}
+   onPages();updAdm();if(isAdmin&&dg.open&&dg.dataset.k==="pend")panel();if(isAdmin&&dv.open&&!sortedPend().some(function(q){return q.id===vId}))renderView()}
  }).catch(function(){}).then(function(){setTimeout(poll,document.hidden?4000:1200)})}
 poll();updAdm();
 })();
