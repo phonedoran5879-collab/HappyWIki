@@ -44,10 +44,12 @@ async function load(){
     if(BACKUP){const t=await restoreBackup();if(t){db=JSON.parse(t);got=true;bLast=t;console.log("GitHub 백업에서 복원했어요 (문서 "+Object.keys(db.pages||{}).length+"개)")}}
     if(!got){try{db=JSON.parse(fs.readFileSync(DBF,"utf8"))}catch{}}}
   db.settings=db.settings||{name:"행복한 서버 위키"};db.pending=db.pending||[];db.tokens=db.tokens||[];
+  db.board=db.board||{};db.board.posts=db.board.posts||{};db.board.winners=db.board.winners||{};db.board.seq=db.board.seq||0;
+  if(!db.settings.salt)db.settings.salt=crypto.randomBytes(8).toString("hex");
   ADMIN_PW=process.env.ADMIN_PASSWORD||(db.settings.adminPw=db.settings.adminPw||crypto.randomBytes(4).toString("hex"))}
 const flush=()=>{const s=JSON.stringify(db);if(REMOTE)return rcmd(["SET","wiki:db",s]);return new Promise(ok=>fs.writeFile(DBF+".tmp",s,e=>{if(!e)fs.rename(DBF+".tmp",DBF,()=>ok());else ok()}))};
 let tm,ver=1,saving=Promise.resolve();
-function persist(){backupSoon();clearTimeout(tm);tm=setTimeout(()=>{saving=saving.then(flush).catch(e=>{console.error("저장 실패:",e.message);setTimeout(persist,5000)})},300)}
+function persist(light){if(!light)backupSoon();clearTimeout(tm);tm=setTimeout(()=>{saving=saving.then(flush).catch(e=>{console.error("저장 실패:",e.message);setTimeout(persist,5000)})},300)}
 const imgCache=new Map();
 process.on("uncaughtException",e=>console.error("오류:",e.message));
 process.on("SIGTERM",async()=>{clearTimeout(tm);try{await saving;await flush();await Promise.race([drain(),sleep(20000)])}catch{}process.exit(0)});
@@ -75,6 +77,22 @@ function approveItem(q){
   const old=db.pages[q.pageId];
   if(old){const r=db.revs[q.pageId]=db.revs[q.pageId]||[];r.unshift({id:String(Date.now()),title:old.title,html:old.html,t:Date.now()});r.length=Math.min(r.length,30)}
   applyPage(q.pageId,q);return null}
+// ---- 자유갤러리 ----
+const KST=9*36e5,mkey=t=>new Date(t+KST).toISOString().slice(0,7);
+let bver=1,wMemo="";
+const hsh=x=>crypto.createHash("sha256").update((db.settings.salt||"")+x).digest("hex").slice(0,16);
+const ipOf=req=>str(req.headers["cf-connecting-ip"]||req.headers["x-forwarded-for"]||req.socket.remoteAddress,80).split(",")[0].trim();
+const lastHit=new Map(),viewSeen=new Map();
+function tooSoon(k,ms){const n=Date.now(),l=lastHit.get(k)||0;if(n-l<ms)return true;lastHit.set(k,n);if(lastHit.size>8000)for(const[a,b]of lastHit)if(n-b>6e4)lastHit.delete(a);return false}
+const clean1=(v,n)=>str(v,n).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,"");
+function monthRank(key){const out=[];
+  for(const p of Object.values(db.board.posts)){const ts=p.likes.map(l=>l[2]).filter(t=>mkey(t)===key).sort((a,b)=>a-b);if(ts.length)out.push({p,n:ts.length,reach:ts[ts.length-1]})}
+  return out.sort((a,b)=>b.n-a.n||a.reach-b.reach)}
+function ensureWinners(){const B=db.board,cur=mkey(Date.now()),memo=bver+":"+cur;if(memo===wMemo)return;wMemo=memo;
+  const keys=new Set();for(const p of Object.values(B.posts))for(const l of p.likes)keys.add(mkey(l[2]));
+  let ch=false;for(const k of keys){if(k>=cur||B.winners[k])continue;const r=monthRank(k)[0];if(r){B.winners[k]={no:r.p.no,title:r.p.title,nick:r.p.nick,n:r.n};ch=true}}
+  if(ch)persist()}
+const winNos=()=>{const m={};for(const[k,w]of Object.entries(db.board.winners))(m[w.no]=m[w.no]||[]).push(k);return m};
 const taken=(id,t)=>Object.entries(db.pages).some(([k,p])=>k!==id&&(p.title||"").trim().toLowerCase()===String(t).trim().toLowerCase());
 const server=http.createServer(async(req,res)=>{
   try{
@@ -94,8 +112,8 @@ const server=http.createServer(async(req,res)=>{
       if(BACKUP&&!fs.existsSync(fp)){const r=await gh("GET","uploads/"+f,null,true);if(!r.ok)return send(res,404,{});fs.writeFileSync(fp,Buffer.from(await r.arrayBuffer()))}
       res.writeHead(200,h);return fs.createReadStream(fp).on("error",()=>res.end()).pipe(res)}
     if(p==="/api/state"){const q=+new URL(req.url,"http://x").searchParams.get("v"),c=cid(req);res.setHeader("Cache-Control","no-store");
-      if(q===ver)return send(res,200,{ver,admin:ad});
-      return send(res,200,{ver,admin:ad,pages:list(),name:db.settings.name,pending:ad?db.pending.map(({cid,...r})=>r):[],mine:ad?[]:db.pending.filter(x=>x.cid===c).map(({cid,...r})=>r)})}
+      if(q===ver)return send(res,200,{ver,bver,admin:ad});
+      return send(res,200,{ver,bver,admin:ad,pages:list(),name:db.settings.name,pending:ad?db.pending.map(({cid,...r})=>r):[],mine:ad?[]:db.pending.filter(x=>x.cid===c).map(({cid,...r})=>r)})}
     if(p==="/api/login"&&req.method==="POST"){
       const ip=str(req.headers["cf-connecting-ip"]||req.headers["x-forwarded-for"]||req.socket.remoteAddress,80).split(",")[0],f=fails[ip]||{n:0,t:0};
       if(Date.now()-f.t>6e5)f.n=0;if(f.n>=5)return send(res,429,{error:"later"});
@@ -111,6 +129,63 @@ const server=http.createServer(async(req,res)=>{
     if(p==="/api/settings"&&req.method==="PUT"){const n=str((await json(req,1e4)).name,40).trim();if(!n)return send(res,400,{error:"empty"});
       if(ad){db.settings.name=n;persist();ver++;return send(res,200,{name:n})}
       addPending(req,{type:"name",name:n});return send(res,202,{pending:true})}
+    if(p.startsWith("/api/board/")){
+      const B=db.board,c=cid(req),me=c?hsh("c"+c):"",ip=hsh("i"+ipOf(req)),sub=p.slice(11),u=new URL(req.url,"http://x").searchParams;
+      ensureWinners();const wn=winNos();
+      const item=x=>({no:x.no,title:x.title,nick:x.nick,t:x.t,views:x.views||0,likes:x.likes.length,cmt:x.cmts.length,notice:!!x.notice,img:x.text.includes("[img:"),crown:wn[x.no]||[]});
+      const nickOf=v=>clean1(v,12).trim()||"ㅇㅇ",badNick=n=>!ad&&/관리자|운영자|admin/i.test(n);
+      if(sub==="list"&&req.method==="GET"){
+        const q=str(u.get("q"),60).trim().toLowerCase(),sort=u.get("sort")==="best"?"best":"new",pg=Math.max(1,parseInt(u.get("page"))||1),PER=20;
+        let all=Object.values(B.posts);
+        if(q)all=all.filter(x=>x.title.toLowerCase().includes(q)||x.text.toLowerCase().includes(q)||x.nick.toLowerCase().includes(q));
+        const plain=!q&&sort==="new",notices=(plain&&pg===1)?all.filter(x=>x.notice).sort((a,b)=>b.no-a.no):[];
+        const rest=(plain?all.filter(x=>!x.notice):all).sort(sort==="best"?(a,b)=>b.likes.length-a.likes.length||b.no-a.no:(a,b)=>b.no-a.no);
+        const total=rest.length,pages=Math.max(1,Math.ceil(total/PER));
+        return send(res,200,{items:notices.map(item).concat(rest.slice((pg-1)*PER,pg*PER).map(item)),total,pages,page:pg})}
+      if(sub==="rank"&&req.method==="GET"){const cur=mkey(Date.now());
+        const top=monthRank(cur).slice(0,10).map(r=>({no:r.p.no,title:r.p.title,nick:r.p.nick,n:r.n}));
+        const hall=Object.entries(B.winners).sort((a,b)=>a[0]<b[0]?1:-1).slice(0,12).map(([k,w])=>({month:k,...w}));
+        return send(res,200,{month:cur,top,hall,last:hall[0]||null})}
+      if(sub==="post"&&req.method==="POST"){
+        if(!c)return send(res,400,{error:"잘못된 요청이에요"});
+        const d=await json(req,1e5),t=clean1(d.title,100).trim(),tx=clean1(d.text,20000).trim(),nick=nickOf(d.nick);
+        if(!t||!tx)return send(res,400,{error:"제목과 내용을 입력하세요"});
+        if(badNick(nick))return send(res,400,{error:"사용할 수 없는 닉네임이에요"});
+        if(!ad&&(tooSoon("p"+me,20000)||tooSoon("pi"+ip,6000)))return send(res,429,{error:"글을 너무 빨리 올리고 있어요. 잠시 후 다시 시도하세요"});
+        const no=++B.seq;B.posts[no]={no,title:t,text:tx,nick,o:me,oip:ip,t:Date.now(),views:0,likes:[],cmts:[],notice:!!(ad&&d.notice)};
+        bver++;persist();return send(res,200,{no})}
+      const mm=sub.match(/^post\/(\d+)(?:\/(like|comment))?(?:\/(\d+))?$/);
+      if(mm){const x=B.posts[mm[1]],act=mm[2];
+        if(!x)return send(res,404,{error:"삭제되었거나 없는 글이에요"});
+        const mine=!!me&&x.o===me,can=ad||mine;
+        if(!act&&req.method==="GET"){
+          if(u.get("nv")!=="1"&&c){const k=me+":"+x.no,n=Date.now();if(!(viewSeen.get(k)>n-18e5)){viewSeen.set(k,n);x.views=(x.views||0)+1;persist(true)}if(viewSeen.size>20000)viewSeen.clear()}
+          return send(res,200,{post:Object.assign(item(x),{text:x.text,mine,can,notice:!!x.notice,edited:x.edited||0,liked:mine||(!!me&&x.likes.some(l=>l[0]===me)),
+            cmts:x.cmts.map(k=>({id:k.id,nick:k.nick,text:k.text,t:k.t,can:ad||(!!me&&k.o===me)}))})})}
+        if(!act&&req.method==="PATCH"){if(!can)return send(res,403,{error:"수정 권한이 없어요"});
+          const d=await json(req,1e5),t=clean1(d.title,100).trim(),tx=clean1(d.text,20000).trim();
+          if(!t||!tx)return send(res,400,{error:"제목과 내용을 입력하세요"});
+          x.title=t;x.text=tx;if(ad&&d.notice!==undefined)x.notice=!!d.notice;x.edited=Date.now();bver++;persist();return send(res,200,{no:x.no})}
+        if(!act&&req.method==="DELETE"){if(!can)return send(res,403,{error:"삭제 권한이 없어요"});delete B.posts[x.no];bver++;persist();return send(res,200,{})}
+        if(act==="like"&&req.method==="POST"){
+          if(!c)return send(res,400,{error:"잘못된 요청이에요"});
+          if(x.o===me)return send(res,403,{error:"내 글은 추천할 수 없어요"});
+          if(x.likes.some(l=>l[0]===me))return send(res,409,{error:"이미 추천했어요"});
+          if(x.likes.filter(l=>l[1]===ip).length>=3)return send(res,429,{error:"같은 네트워크에서 추천이 너무 많아요"});
+          if(tooSoon("l"+me,700))return send(res,429,{error:"잠시 후 다시 시도하세요"});
+          x.likes.push([me,ip,Date.now()]);bver++;persist();return send(res,200,{likes:x.likes.length})}
+        if(act==="comment"&&req.method==="POST"){
+          if(!c)return send(res,400,{error:"잘못된 요청이에요"});
+          const d=await json(req,2e4),tx=clean1(d.text,500).trim(),nick=nickOf(d.nick);
+          if(!tx)return send(res,400,{error:"댓글 내용을 입력하세요"});
+          if(badNick(nick))return send(res,400,{error:"사용할 수 없는 닉네임이에요"});
+          if(x.cmts.length>=500)return send(res,400,{error:"댓글이 너무 많아요"});
+          if(!ad&&tooSoon("c"+me,4000))return send(res,429,{error:"댓글을 너무 빨리 달고 있어요"});
+          x.cseq=(x.cseq||0)+1;x.cmts.push({id:x.cseq,nick,text:tx,t:Date.now(),o:me});bver++;persist();return send(res,200,{})}
+        if(act==="comment"&&req.method==="DELETE"){const k=x.cmts.find(k=>k.id===+mm[3]);if(!k)return send(res,404,{error:"댓글이 없어요"});
+          if(!(ad||(!!me&&k.o===me)))return send(res,403,{error:"삭제 권한이 없어요"});
+          x.cmts=x.cmts.filter(y=>y!==k);bver++;persist();return send(res,200,{})}}
+      return send(res,404,{error:"not found"})}
     let m=p.match(/^\/api\/pending\/all\/(approve|reject)$/);
     if(m&&req.method==="POST"){if(!ad)return send(res,401,{});
       const items=db.pending.slice().sort((a,b)=>a.t-b.t);let ok=0,skipped=0;

@@ -47,12 +47,24 @@ sup.fn a{font-size:12px;color:var(--lk)}.fns{margin-top:30px;padding-top:10px;bo
 table.rc{width:100%;border-collapse:collapse}table.rc td{padding:7px 8px;border-bottom:1px solid var(--bd)}table.rc td:last-child{color:var(--mu);text-align:right;white-space:nowrap}
 dialog{border:1px solid var(--bd);border-radius:8px;background:var(--sf);color:var(--tx);max-width:460px;width:92%}dialog::backdrop{background:#0006}
 .hb.al{background:#e11d48}.pq{border:1px solid var(--bd);border-radius:6px;padding:10px 12px;margin:10px 0;background:var(--bx)}.tag{background:var(--hd);color:#fff;border-radius:3px;padding:1px 6px;font-size:12px;font-weight:400}.pnd{background:#fff7e0;border:1px solid #f0c36d;color:#7a5200;padding:8px 12px;border-radius:4px;margin:8px 0;font-size:13.5px}:root[data-theme=dark] .pnd{background:#3a2f12;color:#f3d38a;border-color:#6b5420}
+.bt{width:100%;border-collapse:collapse;font-size:14px}.bt th{background:var(--bx);border-top:2px solid var(--hd);border-bottom:1px solid var(--bd);padding:7px 6px;font-weight:600;font-size:13px}.bt td{border-bottom:1px solid var(--bd);padding:7px 6px}.bt td.c,.bt th.c{text-align:center;white-space:nowrap;color:var(--mu);font-size:13px}.bt td.tt{width:100%;word-break:break-all}.bt td.tt a{color:var(--tx)}.bt tr.bn td{background:var(--bx);font-weight:600}.bt tr:hover td{background:var(--hv)}.cm{color:var(--hd);font-size:12px;font-weight:600}
+.btabs{display:flex;gap:4px;margin:10px 0 6px}.btabs a{padding:5px 14px;border:1px solid var(--bd);border-radius:4px;color:var(--tx)}.btabs a:hover{text-decoration:none;background:var(--hv)}.btabs a.on{background:var(--hd);color:#fff;border-color:var(--hd)}
+.bsr{display:flex;gap:6px;margin:8px 0 12px}.bsr input{flex:1;min-width:0;border:1px solid var(--bd);border-radius:4px;padding:6px 10px;background:var(--sf);color:var(--tx);font:inherit}
+.bpg{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin:16px 0}.bpg a{min-width:32px;padding:4px 8px;border:1px solid var(--bd);border-radius:4px;text-align:center;color:var(--tx)}.bpg a:hover{text-decoration:none;background:var(--hv)}.bpg a.on{background:var(--hd);border-color:var(--hd);color:#fff}
+.bh{margin:0;font-size:24px;line-height:1.35;word-break:break-all}.bm2{color:var(--mu);font-size:13px;margin:6px 0 10px;padding-bottom:8px;border-bottom:1px solid var(--bd)}.bm2 b{color:var(--tx)}
+.bbody{white-space:pre-wrap;word-break:break-word;line-height:1.8;padding:14px 4px;min-height:60px}.bbody img{max-width:100%;border-radius:4px;display:block;margin:8px 0}
+.lk{text-align:center;margin:18px 0}.big{padding:10px 28px!important;font-size:16px!important;border-radius:8px!important}
+.cms h4{margin:20px 0 6px;padding-bottom:6px;border-bottom:2px solid var(--hd);font-size:15px}.cmt{padding:8px 4px;border-bottom:1px solid var(--bd)}.cmt .h{font-size:13px;color:var(--mu)}.cmt .h b{color:var(--tx)}.cmt .x{white-space:pre-wrap;word-break:break-word;margin-top:2px}.cmt button{border:0;background:none;color:var(--mu);font-size:12px;padding:0 4px}.cmt button:hover{color:var(--rd)}
+.cmf{display:grid;gap:6px;margin-top:12px}.cmf input,.cmf textarea,#wb,#wn,#wt{border:1px solid var(--bd);border-radius:4px;padding:8px 10px;background:var(--sf);color:var(--tx);font:inherit;width:100%}#wb{min-height:260px;resize:vertical}
+.bcr{background:linear-gradient(90deg,#fff3c4,#ffe08a);color:#6b4a00;border:1px solid #f0c36d;border-radius:6px;padding:8px 12px;margin:8px 0;font-size:14px}:root[data-theme=dark] .bcr{background:#4a3a10;color:#ffe08a;border-color:#7a6320}.bcr a{color:inherit;font-weight:700}
+aside .rk b{color:var(--hd);margin-right:4px}.rkh{margin-top:14px!important}
+@media(max-width:700px){.bt th.hm,.bt td.hm,.bt th.no,.bt td.no{display:none}}
 footer{text-align:center;color:var(--mu);font-size:12.5px;padding:10px 0 30px}
 @media(max-width:860px){.wrap{grid-template-columns:1fr}aside{position:static}main{padding:14px 14px 30px}.hi{flex-wrap:wrap}.sb{order:3;flex-basis:100%;max-width:none}.ttl h1{font-size:24px}}
 </style></head><body>
 <div id="hd"><div class="hi"><a class="logo" href="/" data-nav="/">🌌 <span id="sn">행복한 서버 위키</span></a><button class="hb" id="rname" title="위키 이름 바꾸기">✏️</button>
 <div class="sb"><input id="q" placeholder="문서 검색" autocomplete="off"><div id="sg"></div></div>
-<button class="hb" data-nav="/recent">최근 변경</button><button class="hb" id="rn">랜덤</button><button class="hb" id="nw">＋ 새 문서</button><button class="hb" id="th">◐</button><button class="hb" id="adm">🔑 관리자</button></div></div>
+<button class="hb" data-nav="/board">🗨 자유갤러리</button><button class="hb" data-nav="/recent">최근 변경</button><button class="hb" id="rn">랜덤</button><button class="hb" id="nw">＋ 새 문서</button><button class="hb" id="th">◐</button><button class="hb" id="adm">🔑 관리자</button></div></div>
 <div class="wrap"><main id="mn"><div class="empty">불러오는 중…</div></main><aside id="rc"></aside></div>
 <footer><span id="sn2">행복한 서버 위키</span> · 누구나 편집할 수 있는 공유 문서</footer>
 <dialog id="dg"></dialog>
@@ -98,14 +110,20 @@ function nid(){return"p"+Date.now().toString(36)+Math.random().toString(36).slic
 
 function route(){var p;try{p=decodeURIComponent(location.pathname)}catch(e){p=location.pathname}
  var q=new URLSearchParams(location.search);
- if(p==="/recent")view={k:"recent"};else if(p==="/search")view={k:"search",q:q.get("q")||""};
+ bKey="";var bm;
+ if(p==="/board")view={k:"board",page:Math.max(1,+q.get("page")||1),q:q.get("q")||"",sort:q.get("sort")==="best"?"best":"new"};
+ else if(p==="/board/write")view={k:"bwrite"};
+ else if(bm=p.match(/^\/board\/edit\/(\d+)$/))view={k:"bwrite",edit:+bm[1]};
+ else if(bm=p.match(/^\/board\/(\d+)$/))view={k:"bpost",no:+bm[1]};
+ else if(p==="/recent")view={k:"recent"};else if(p==="/search")view={k:"search",q:q.get("q")||""};
  else if(p.indexOf("/w/")===0)view={k:"doc",t:p.slice(3)};else view={k:"doc",t:"대문"};render()}
 function nav(u){if(editId)finish();history.pushState(null,"",u);route();window.scrollTo(0,0)}
-function side(){var r=pages.slice().sort(function(a,b){return(b.updated||0)-(a.updated||0)}).slice(0,12);
+function side(){if(view.k.charAt(0)==="b"){rankSide();return}var r=pages.slice().sort(function(a,b){return(b.updated||0)-(a.updated||0)}).slice(0,12);
  $("rc").innerHTML="<h3>최근 변경</h3>"+(r.map(function(p){return'<a href="'+url(p.title)+'" data-nav="'+url(p.title)+'"><span>'+esc(p.title)+"</span><span>"+fmt(p.updated)+"</span></a>"}).join("")||'<span class="st">문서가 없어요</span>')+'<div class="st" style="margin-top:8px">전체 문서 '+pages.length+"개</div>"}
 function render(){side();if(editId)return;
- var t=view.k==="doc"?view.t:view.k==="search"?"검색: "+view.q:"최근 변경";document.title=pfx()+t+" - "+SITE;
+ var t=view.k==="doc"?view.t:view.k==="search"?"검색: "+view.q:view.k.charAt(0)==="b"?"자유갤러리":"최근 변경";document.title=pfx()+t+" - "+SITE;
  if(!loaded){mn.innerHTML='<div class="empty">불러오는 중…</div>';return}
+ if(view.k.charAt(0)==="b")return bRender();
  if(view.k==="recent")return recent();if(view.k==="search")return search();
  var p=byTitle(view.t);if(!p){mn.innerHTML='<div class="ttl"><h1>'+esc(view.t)+'</h1></div><div class="empty"><h2>이 문서는 아직 없어요</h2><p>'+(view.t==="대문"?"위키의 첫 화면이 될 대문 문서를 만들어 보세요!":"새로 만들어서 내용을 채워 주세요.")+'</p><button class="btn pri" data-mk="'+esc(view.t)+'">＋ 이 문서 만들기</button></div>';return}
  article(p)}
@@ -223,6 +241,97 @@ document.addEventListener("keydown",function(e){var q=$("q");
 window.addEventListener("popstate",function(){if(editId)finish();route()});
 window.addEventListener("beforeunload",function(){if(dirty)save(true)});
 
+/* ===== 자유갤러리 ===== */
+var bKey="",brank=null,brankV=-2,lastBver=-1,bRankLoading=false,curPost=null;
+function bapi(m,u,b){return fetch(u,{method:m,headers:hdrs(),body:b?JSON.stringify(b):undefined}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){return{s:r.status,j:j}})})}
+function bdate(t){var d=new Date(t),n=new Date(),z=function(x){return("0"+x).slice(-2)};return d.toDateString()===n.toDateString()?z(d.getHours())+":"+z(d.getMinutes()):z(d.getMonth()+1)+"."+z(d.getDate())}
+function bdt(t){return new Date(t).toLocaleString("ko-KR")}
+function myNick(){try{return localStorage.nick||"ㅇㅇ"}catch(e){return"ㅇㅇ"}}
+function bu(page,sort,q){var a=[];if(sort&&sort!=="new")a.push("sort="+sort);if(q)a.push("q="+encodeURIComponent(q));if(page>1)a.push("page="+page);return"/board"+(a.length?"?"+a.join("&"):"")}
+function fillBody(el,text){el.textContent="";var re=/\[img:([a-f0-9]{16}\.(?:png|jpe?g|gif|webp))\]|(https?:\/\/[^\s<>"']+)/gi,l=0,m;
+ function tx(s){if(s)el.appendChild(document.createTextNode(s))}
+ while(m=re.exec(text)){tx(text.slice(l,m.index));
+  if(m[1]){var im=document.createElement("img");im.src="/uploads/"+m[1];im.loading="lazy";el.appendChild(im)}
+  else{var a=document.createElement("a");a.href=m[2];a.textContent=m[2];a.target="_blank";a.rel="noopener noreferrer";el.appendChild(a)}
+  l=re.lastIndex}
+ tx(text.slice(l))}
+function bRender(){var k=JSON.stringify(view);if(bKey===k)return;bKey=k;
+ if(view.k==="board")bList();else if(view.k==="bpost")bPost();else bWrite()}
+function bRefresh(){brankV=-2;if(view.k==="board")bList(true);else if(view.k==="bpost")bPost(true);if(view.k.charAt(0)==="b")rankSide()}
+function rankSide(){
+ if(brankV!==lastBver&&!bRankLoading){bRankLoading=true;var v=lastBver;bapi("GET","/api/board/rank").then(function(r){bRankLoading=false;if(r.s===200){brank=r.j;brankV=v;if(view.k.charAt(0)==="b")drawRank()}}).catch(function(){bRankLoading=false})}
+ drawRank()}
+function drawRank(){var el=$("rc");if(!brank){el.innerHTML="<h3>🏆 이달의 랭킹</h3><span class=\"st\">불러오는 중…</span>";return}
+ el.innerHTML="<h3>🏆 이번 달 추천 TOP ("+esc(brank.month)+")</h3>"+(brank.top.length?brank.top.map(function(x,i){return'<a class="rk" href="/board/'+x.no+'" data-nav="/board/'+x.no+'"><span><b>'+(i+1)+"</b>"+esc(x.title)+"</span><span>👍 "+x.n+"</span></a>"}).join(""):'<span class="st">아직 추천받은 글이 없어요</span>')
+  +'<h3 class="rkh">👑 이달의 게시물</h3>'+(brank.hall.length?brank.hall.map(function(x){return'<a class="rk" href="/board/'+x.no+'" data-nav="/board/'+x.no+'"><span>'+esc(x.month)+" · "+esc(x.title)+"</span><span>👍 "+x.n+"</span></a>"}).join(""):'<span class="st">매달 추천을 가장 많이 받은 글이 선정돼요</span>')
+  +'<div class="st" style="margin-top:8px">한 달(1일~말일) 동안 받은 추천 수로 결정돼요</div>'}
+function bList(soft){var v=view;
+ bapi("GET","/api/board/list?page="+v.page+"&sort="+v.sort+"&q="+encodeURIComponent(v.q)).then(function(r){
+  if(view!==v)return;if(r.s!==200){mn.innerHTML='<div class="empty">게시판을 불러오지 못했어요.</div>';return}
+  var d=r.j;
+  if(!soft||!$("blist")){
+   mn.innerHTML='<div class="ttl"><h1>🗨 자유갤러리</h1><div class="acts"><button data-nav="/board/write">✏️ 글쓰기</button></div></div>'
+    +'<div class="btabs"><a class="'+(v.sort==="new"?"on":"")+'" href="'+bu(1,"new",v.q)+'" data-nav="'+bu(1,"new",v.q)+'">전체글</a><a class="'+(v.sort==="best"?"on":"")+'" href="'+bu(1,"best",v.q)+'" data-nav="'+bu(1,"best",v.q)+'">추천순</a></div>'
+    +'<div id="blist"></div><div class="bpg" id="bpg"></div><div class="bsr"><input id="bq" placeholder="제목·내용·글쓴이 검색" maxlength="60"><button class="btn" data-b="search">검색</button></div>';
+   $("bq").value=v.q}
+  $("blist").innerHTML='<table class="bt"><thead><tr><th class="c no">번호</th><th>제목</th><th class="c">글쓴이</th><th class="c">날짜</th><th class="c hm">조회</th><th class="c">추천</th></tr></thead><tbody>'
+   +(d.items.length?d.items.map(function(x){return'<tr class="'+(x.notice?"bn":"")+'"><td class="c no">'+(x.notice?"공지":x.no)+'</td><td class="tt"><a href="/board/'+x.no+'" data-nav="/board/'+x.no+'">'+(x.img?"🖼 ":"")+esc(x.title)+"</a>"+(x.cmt?' <span class="cm">['+x.cmt+"]</span>":"")+(x.crown.length?" 👑":"")+'</td><td class="c">'+esc(x.nick)+'</td><td class="c">'+bdate(x.t)+'</td><td class="c hm">'+x.views+'</td><td class="c">'+x.likes+"</td></tr>"}).join(""):'<tr><td colspan="6" class="empty" style="padding:40px 0">'+(v.q?"검색 결과가 없어요":"아직 글이 없어요. 첫 글을 올려 보세요!")+"</td></tr>")+"</tbody></table>";
+  var pg="",a=Math.max(1,d.page-4),z=Math.min(d.pages,a+9);a=Math.max(1,z-9);
+  if(d.pages>1){if(a>1)pg+='<a href="'+bu(a-1,v.sort,v.q)+'" data-nav="'+bu(a-1,v.sort,v.q)+'">‹</a>';for(var i=a;i<=z;i++)pg+='<a class="'+(i===d.page?"on":"")+'" href="'+bu(i,v.sort,v.q)+'" data-nav="'+bu(i,v.sort,v.q)+'">'+i+"</a>";if(z<d.pages)pg+='<a href="'+bu(z+1,v.sort,v.q)+'" data-nav="'+bu(z+1,v.sort,v.q)+'">›</a>'}
+  $("bpg").innerHTML=pg;
+ }).catch(function(){if(view===v)mn.innerHTML='<div class="empty">게시판을 불러오지 못했어요.</div>'})}
+function bDyn(p){var cr=p.crown.length?'<div class="bcr">👑 <b>이달의 게시물</b> 선정 · '+p.crown.map(esc).join(", ")+"</div>":"";
+ return cr+'<div class="lk"><button class="btn pri big" data-b="like"'+(p.liked?" disabled":"")+'>👍 추천 <b>'+p.likes+"</b></button>"+(p.mine?'<div class="st" style="margin-top:6px">내가 쓴 글은 추천할 수 없어요</div>':p.liked?'<div class="st" style="margin-top:6px">추천했어요</div>':"")+"</div>"
+  +(p.can?'<div class="row" style="justify-content:flex-end">'+(p.mine||isAdmin?'<button class="btn" data-b="edit">✏️ 수정</button>':"")+'<button class="btn dng" data-b="del">🗑 삭제</button></div>':"")
+  +'<div class="cms"><h4>댓글 '+p.cmts.length+"</h4>"+(p.cmts.map(function(k){return'<div class="cmt"><div class="h"><b>'+esc(k.nick)+"</b> · "+fmt(k.t)+(k.can?' <button data-b="cdel" data-id="'+k.id+'">삭제</button>':"")+'</div><div class="x">'+esc(k.text)+"</div></div>"}).join("")||'<div class="st" style="padding:8px 4px">첫 댓글을 남겨 보세요</div>')+"</div>"}
+function bPost(soft){var v=view;
+ bapi("GET","/api/board/post/"+v.no+(soft?"?nv=1":"")).then(function(r){if(view!==v)return;
+  if(r.s!==200){mn.innerHTML='<div class="empty"><h2>'+esc(r.j.error||"글을 불러오지 못했어요")+'</h2><button class="btn" data-nav="/board">목록으로</button></div>';return}
+  var p=r.j.post;curPost=p;document.title=pfx()+p.title+" - "+SITE;
+  if(!soft||!$("bdyn")){
+   mn.innerHTML='<div class="ttl"><h1 class="bh">'+(p.notice?"[공지] ":"")+esc(p.title)+'</h1><div class="acts"><button data-nav="/board">목록</button><button data-nav="/board/write">✏️ 글쓰기</button></div></div>'
+    +'<div class="bm2"><b>'+esc(p.nick)+"</b> · "+bdt(p.t)+(p.edited?" (수정됨)":"")+' · 조회 <span id="bvw"></span></div><div class="bbody" id="bbody"></div><div id="bdyn"></div>'
+    +'<div class="cmf"><div class="row" style="margin:0"><input id="cn" maxlength="12" placeholder="닉네임" style="max-width:140px"></div><textarea id="ct" rows="3" maxlength="500" placeholder="댓글을 입력하세요 (500자)"></textarea><div class="row" style="margin:0"><span class="sp"></span><button class="btn pri" data-b="cmt">댓글 등록</button></div></div>';
+   fillBody($("bbody"),p.text);$("cn").value=myNick()}
+  $("bvw").textContent=p.views;$("bdyn").innerHTML=bDyn(p)
+ }).catch(function(){if(view===v)mn.innerHTML='<div class="empty">글을 불러오지 못했어요.</div>'})}
+function bWrite(){var v=view;
+ function build(p){
+  mn.innerHTML='<div class="ttl"><h1>'+(v.edit?"✏️ 글 수정":"✏️ 글쓰기")+'</h1></div><div class="cmf">'
+   +'<div class="row" style="margin:0"><input id="wn" maxlength="12" placeholder="닉네임" style="max-width:140px"'+(v.edit?" disabled":"")+'><input id="wt" maxlength="100" placeholder="제목" style="flex:1;min-width:0"></div>'
+   +'<div class="row" style="margin:0"><button class="btn" data-b="wimg">🖼 사진 넣기</button><span class="st">사진은 글 안 커서 위치에 들어가요. 붙여넣기(Ctrl+V)도 돼요. 인터넷 주소는 자동으로 링크가 돼요.</span></div>'
+   +'<textarea id="wb" maxlength="20000" placeholder="내용을 입력하세요"></textarea>'
+   +'<div class="st">미리보기</div><div class="bbody" id="wp" style="border:1px dashed var(--bd);border-radius:4px"></div>'
+   +'<div class="row" style="margin:0">'+(isAdmin?'<label class="st"><input type="checkbox" id="wnt" style="width:auto"> 공지로 고정</label>':"")+'<span class="sp"></span><button class="btn" data-nav="/board">취소</button><button class="btn pri" data-b="submit">'+(v.edit?"수정 완료":"등록")+'</button></div></div><input type="file" id="bfi" accept="image/*" hidden>';
+  $("wn").value=p?p.nick:myNick();$("wt").value=p?p.title:"";$("wb").value=p?p.text:"";if(p&&p.notice&&$("wnt"))$("wnt").checked=true;fillBody($("wp"),$("wb").value);$("wt").focus()}
+ if(v.edit)bapi("GET","/api/board/post/"+v.edit+"?nv=1").then(function(r){if(view!==v)return;if(r.s!==200||!r.j.post.can){mn.innerHTML='<div class="empty"><h2>수정할 수 없는 글이에요</h2><button class="btn" data-nav="/board">목록으로</button></div>';return}build(r.j.post)});
+ else build(null)}
+function bImg(f){if(!f)return;if(!/^image\/(png|jpe?g|gif|webp)$/i.test(f.type)){alert("png, jpg, gif, webp 사진만 올릴 수 있어요.");return}
+ var ta=$("wb");if(!ta)return;var btn=document.querySelector('[data-b="wimg"]');if(btn)btn.textContent="올리는 중…";
+ var p=f.type==="image/gif"?Promise.resolve(f):shrink(f).catch(function(){if(f.size<=5e6)return f;throw new Error("decode")});
+ p.then(function(b){if(b.size>14e6)throw new Error("size");return sendImg(b)}).then(function(r){
+  var tok="[img:"+r.url.split("/").pop()+"]",s=ta.selectionStart||0,e=ta.selectionEnd||0,t=ta.value;
+  ta.value=t.slice(0,s)+(s&&t.charAt(s-1)!=="\n"?"\n":"")+tok+"\n"+t.slice(e);fillBody($("wp"),ta.value)})
+ .catch(function(e){alert(e&&e.message==="size"?"사진이 너무 커요(14MB 이하).":"사진을 올리지 못했어요. 다른 사진으로 시도해 주세요.")})
+ .then(function(){var b2=document.querySelector('[data-b="wimg"]');if(b2)b2.textContent="🖼 사진 넣기"})}
+document.addEventListener("click",function(e){var b=e.target.closest("[data-b]");if(!b)return;var a=b.dataset.b;
+ function fail(r){alert((r.j&&r.j.error)||"처리하지 못했어요. 잠시 후 다시 시도해 주세요.")}
+ if(a==="search"){nav(bu(1,view.sort,$("bq").value.trim()));return}
+ if(a==="wimg"){$("bfi").click();return}
+ if(a==="submit"){var t=$("wt").value.trim(),x=$("wb").value.trim();if(!t){alert("제목을 입력하세요");return}if(!x){alert("내용을 입력하세요");return}
+  var body={nick:$("wn").value.trim()||"ㅇㅇ",title:t,text:x};if($("wnt"))body.notice=$("wnt").checked;b.disabled=true;
+  bapi(view.edit?"PATCH":"POST",view.edit?"/api/board/post/"+view.edit:"/api/board/post",body).then(function(r){b.disabled=false;if(r.s===200){try{localStorage.nick=body.nick}catch(e){}nav("/board/"+r.j.no)}else fail(r)});return}
+ if(!curPost&&view.k==="bpost")return;
+ if(a==="like"){b.disabled=true;bapi("POST","/api/board/post/"+curPost.no+"/like").then(function(r){if(r.s!==200){fail(r)}bPost(true)});return}
+ if(a==="edit"){nav("/board/edit/"+curPost.no);return}
+ if(a==="del"){if(!confirm("이 글을 삭제할까요? 되돌릴 수 없어요."))return;bapi("DELETE","/api/board/post/"+curPost.no).then(function(r){if(r.s===200)nav("/board");else fail(r)});return}
+ if(a==="cdel"){if(!confirm("댓글을 삭제할까요?"))return;bapi("DELETE","/api/board/post/"+curPost.no+"/comment/"+b.dataset.id).then(function(r){if(r.s===200)bPost(true);else fail(r)});return}
+ if(a==="cmt"){var tx=$("ct").value.trim(),nk=$("cn").value.trim()||"ㅇㅇ";if(!tx){alert("댓글 내용을 입력하세요");return}b.disabled=true;
+  bapi("POST","/api/board/post/"+curPost.no+"/comment",{nick:nk,text:tx}).then(function(r){b.disabled=false;if(r.s===200){try{localStorage.nick=nk}catch(e){}$("ct").value="";bPost(true)}else fail(r)})}});
+document.addEventListener("input",function(e){if(e.target.id==="wb"&&$("wp"))fillBody($("wp"),e.target.value)});
+document.addEventListener("change",function(e){if(e.target.id==="bfi"){bImg(e.target.files[0]);e.target.value=""}});
+document.addEventListener("paste",function(e){if(e.target.id!=="wb")return;var f=e.clipboardData&&e.clipboardData.files[0];if(f&&/^image\//.test(f.type)){e.preventDefault();bImg(f)}});
+document.addEventListener("keydown",function(e){if(e.target.id==="bq"&&e.key==="Enter"){e.preventDefault();nav(bu(1,view.sort,e.target.value.trim()))}});
 try{if(localStorage.theme)document.documentElement.dataset.theme=localStorage.theme;else if(matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.dataset.theme="dark"}catch(e){}
 db=mkDb();route();
 var ver=0,editSeen=false;
@@ -248,6 +357,7 @@ function poll(){
  if(inflight>0)return setTimeout(poll,500);
  api("GET","/api/state?v="+ver).then(function(s){
   if(inflight>0)return;ver=s.ver;
+  if(s.bver!==undefined&&s.bver!==lastBver){var first=lastBver<0;lastBver=s.bver;if(!first)bRefresh()}
   if(token&&!s.admin){token="";try{localStorage.removeItem("adminToken")}catch(e){}isAdmin=false;pend=[];lastCount=-1;updAdm()}
   if(s.pages){var lp=editId&&byId(editId);mine=s.mine||[];pend=s.pending||[];pages=merge(s.pages);if(lp&&!byId(editId)&&!editSeen)pages.push(lp);loaded=true;if(s.name)setName(s.name);
    if(isAdmin){if(lastCount>=0&&pend.length>lastCount)notify(pend.length-lastCount);lastCount=pend.length}
