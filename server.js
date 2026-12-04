@@ -22,8 +22,10 @@ function snapshot(){const x=JSON.parse(JSON.stringify(db));x.tokens=[];if(x.sett
 function kick(){if(!BACKUP||bTimer||bBusy)return;bTimer=setTimeout(run,Math.max(1500,bNext-Date.now()))}
 async function run(){bTimer=null;if(bBusy)return;bBusy=true;
   try{
-    while(imgQ.length){await ghPut("uploads/"+imgQ[0].n,imgQ[0].buf);imgQ.shift()}
+    let imgErr=null;
+    while(imgQ.length){try{await ghPut("uploads/"+imgQ[0].n,imgQ[0].buf);imgQ.shift()}catch(e){imgErr=e;break}}
     if(bDirty){bDirty=false;const s=snapshot();if(s!==bLast){await ghPut("db.json",Buffer.from(s));bLast=s;bOk=Date.now()}}
+    if(imgErr)throw imgErr;
     bErr=0;bNext=Date.now()+8000}
   catch(e){console.error("백업 실패(자동 재시도):",e.message);bDirty=true;bErr=Math.min((bErr||8000)*2,300000);bNext=Date.now()+bErr}
   bBusy=false;if(bDirty||imgQ.length)kick()}
@@ -80,7 +82,7 @@ const server=http.createServer(async(req,res)=>{
     const p=new URL(req.url,"http://x").pathname,ad=isAdmin(req);
     res.setHeader("X-Content-Type-Options","nosniff");
     if(req.method==="GET"&&!p.startsWith("/api/")&&!p.startsWith("/uploads/")){
-      res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Content-Security-Policy":"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'"});
+      res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Content-Security-Policy":"default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'"});
       const f=[path.join(__dirname,"index.html"),path.join(__dirname,"public","index.html")].find(x=>fs.existsSync(x));
       if(!f){res.end("index.html 파일을 찾지 못했어요. GitHub 저장소 맨 위에 index.html(또는 public/index.html)이 올라가 있는지 확인하세요.");return}
       return fs.createReadStream(f).on("error",()=>res.end()).pipe(res)}

@@ -156,13 +156,23 @@ function save(now){if(!editId||(!dirty&&!now))return Promise.resolve();var ed=$(
  return api("PATCH","/api/pages/"+id,{title:title,html:html}).then(function(x){if(x&&x.pending){status("✋ 승인 대기 중 – 관리자가 허가하면 반영돼요");return}status("저장됨 "+new Date().toLocaleTimeString("ko-KR"));
   if(t-lastRev>12e4){lastRev=t;api("POST","/api/revs/"+id,{title:title,html:html}).catch(function(){})}}).catch(function(){status("⚠️ 저장 실패 (연결 확인)");dirty=true;if(!editId)alert("저장에 실패했어요. 연결을 확인하고 다시 시도해 주세요.")})}
 function later(){dirty=true;status("입력 중…");clearTimeout(timer);timer=setTimeout(function(){save()},1200)}
-function shrink(f){return new Promise(function(res,rej){var im=new Image(),u=URL.createObjectURL(f);im.onload=function(){var r=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*r;c.height=im.height*r;c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(function(b){b?res(b):rej()},"image/jpeg",.85)};im.onerror=rej;im.src=u})}
-function addImg(f){if(!f||!/^image\//.test(f.type))return;status("사진 올리는 중…");
- (f.type==="image/gif"?Promise.resolve(f):shrink(f)).then(function(b){return fetch("/api/upload",{method:"POST",headers:{"Content-Type":b.type},body:b})}).then(function(r){if(!r.ok)throw 0;return r.json()})
- .then(function(r){$("ed").focus();document.execCommand("insertHTML",false,'<img src="'+r.url+'"><p><br></p>');later()}).catch(function(){status("⚠️ 사진 업로드 실패")})}
+function shrink(f){return new Promise(function(res,rej){
+ function draw(src,w,h2,done){var r=Math.min(1,1400/Math.max(w,h2)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(w*r));c.height=Math.max(1,Math.round(h2*r));c.getContext("2d").drawImage(src,0,0,c.width,c.height);done();c.toBlob(function(b){b?res(b):rej(new Error("toBlob"))},"image/jpeg",.85)}
+ if(window.createImageBitmap){createImageBitmap(f).then(function(bm){draw(bm,bm.width,bm.height,function(){})},function(){viaImg()})}else viaImg();
+ function viaImg(){var im=new Image(),u=URL.createObjectURL(f);im.onload=function(){draw(im,im.width,im.height,function(){URL.revokeObjectURL(u)})};im.onerror=function(){URL.revokeObjectURL(u);rej(new Error("decode"))};im.src=u}})}
+var savedRange=null;
+function saveSel(){var s=getSelection(),ed=$("ed");if(s&&s.rangeCount&&ed&&ed.contains(s.anchorNode))savedRange=s.getRangeAt(0).cloneRange()}
+function restoreSel(){var ed=$("ed");if(!ed)return;ed.focus();if(savedRange){try{var s=getSelection();s.removeAllRanges();s.addRange(savedRange)}catch(e){}}}
+function sendImg(b){return fetch("/api/upload",{method:"POST",headers:{"Content-Type":b.type},body:b}).then(function(r){if(!r.ok)throw new Error("upload "+r.status);return r.json()})}
+function addImg(f){if(!f)return;if(!/^image\/(png|jpe?g|gif|webp)$/i.test(f.type)){alert("png, jpg, gif, webp 사진만 올릴 수 있어요. (아이폰 HEIC 사진은 jpg로 바꿔 주세요)");return}
+ status("사진 올리는 중…");
+ var p=f.type==="image/gif"?Promise.resolve(f):shrink(f).catch(function(){if(f.size<=5e6)return f;throw new Error("decode")});
+ p.then(function(b){if(b.size>14e6)throw new Error("size");return sendImg(b)})
+ .then(function(r){restoreSel();document.execCommand("insertHTML",false,'<img src="'+r.url+'"><p><br></p>');later();status("사진을 넣었어요")})
+ .catch(function(e){status("⚠️ 사진 업로드 실패");alert(e&&e.message==="size"?"사진이 너무 커요(14MB 이하).":"사진을 올리지 못했어요. 다른 사진으로 다시 시도해 주세요. ("+(e&&e.message||"오류")+")")})}
 function cmd(c){var ed=$("ed");ed.focus();
  if(c==="link"){var s=getSelection().toString(),u=prompt("링크 주소","https://");if(u){if(!/^(https?:|mailto:|#)/i.test(u))u="https://"+u;if(s)document.execCommand("createLink",false,u);else document.execCommand("insertHTML",false,'<a href="'+esc(u)+'">'+esc(u)+"</a>")}}
- else if(c==="img")$("fi").click();
+ else if(c==="img"){saveSel();$("fi").click()}
  else if(c==="table")document.execCommand("insertHTML",false,"<table><tbody><tr><th>제목1</th><th>제목2</th><th>제목3</th></tr><tr><td>내용</td><td>내용</td><td>내용</td></tr><tr><td>내용</td><td>내용</td><td>내용</td></tr></tbody></table><p><br></p>");
  else if(c==="hl"){var sel=getSelection();if(sel.rangeCount&&!sel.isCollapsed){var a=sel.anchorNode.parentNode;document.execCommand("insertHTML",false,a.closest&&a.closest("mark")?esc(sel.toString()):"<mark>"+esc(sel.toString())+"</mark>")}}
  else if(c==="CODE"){var t=getSelection().toString();if(t)document.execCommand("insertHTML",false,"<code>"+esc(t)+"</code>")}
