@@ -184,7 +184,7 @@ const server=http.createServer(async(req,res)=>{
       const B=db.board,c=cid(req),user=userOf(req),me=user?hsh("u"+user.id):c?hsh("c"+c):"",ip=hsh("i"+ipOf(req)),sub=p.slice(11),u=new URL(req.url,"http://x").searchParams;
       ensureWinners();const wn=winNos();
       const nk=x=>B.nicks[x.o]||x.nick,cnt=(x,t)=>x.likes.filter(l=>(l[3]||"m")===t).length,score=x=>cnt(x,"m")-cnt(x,"b")-2*cnt(x,"r");
-      const item=x=>({no:x.no,title:x.title,nick:nk(x),adm:!!x.adm,mem:!!x.mem,ipt:x.mem||x.adm?"":(x.oip||"").slice(0,4),t:x.t,views:x.views||0,likes:score(x),m:cnt(x,"m"),b:cnt(x,"b"),r:cnt(x,"r"),cmt:x.cmts.length,notice:!!x.notice,img:x.text.includes("[img:"),crown:wn[x.no]||[]});
+      const item=x=>({no:x.no,title:x.title,nick:nk(x),adm:!!x.adm,mem:!!x.mem,ipt:x.mem||x.adm?"":(x.oip||"").slice(0,6),t:x.t,views:x.views||0,likes:score(x),m:cnt(x,"m"),b:cnt(x,"b"),r:cnt(x,"r"),cmt:x.cmts.length,notice:!!x.notice,img:x.text.includes("[img:"),crown:wn[x.no]||[]});
       const needL=()=>db.settings.needLogin&&!user&&!ad,LOGIN_ERR={error:"로그인이 필요해요. 오른쪽 위 '로그인'을 눌러 주세요",login:true};
       const nickOf=v=>user?user.nick:clean1(v,12).trim()||"ㅇㅇ",badNick=n=>!ad&&!user&&(/관리자|운영자|admin|👑/i.test(n)||Object.values(db.users).some(u=>u.nick.toLowerCase()===n.toLowerCase()));
       if(sub==="list"&&req.method==="GET"){
@@ -226,7 +226,7 @@ const server=http.createServer(async(req,res)=>{
         if(!act&&req.method==="GET"){
           if(u.get("nv")!=="1"&&c){const k=me+":"+x.no,n=Date.now();if(!(viewSeen.get(k)>n-18e5)){viewSeen.set(k,n);x.views=(x.views||0)+1;persist(true)}if(viewSeen.size>20000)viewSeen.clear()}
           return send(res,200,{post:Object.assign(item(x),{text:x.text,mine,can,notice:!!x.notice,edited:x.edited||0,my:(x.likes.find(l=>l[0]===me)||[])[3]||(x.likes.some(l=>l[0]===me)?"m":""),pin:x.pin||0,
-            cmts:x.cmts.slice().sort((a,b)=>(b.id===x.pin)-(a.id===x.pin)).map(k=>({id:k.id,nick:B.nicks[k.o]||k.nick,adm:!!k.adm,mem:!!k.mem,ipt:k.mem||k.adm?"":(k.oi||"").slice(0,4),par:k.par||0,rt:k.par?((x.cmts.find(y=>y.id===k.par)||{}).nick&&(B.nicks[(x.cmts.find(y=>y.id===k.par)).o]||x.cmts.find(y=>y.id===k.par).nick)):"",au:!!k.o&&k.o===x.o,pin:k.id===x.pin,text:k.text,t:k.t,can:ad||(!!me&&k.o===me)}))})})}
+            cmts:x.cmts.slice().sort((a,b)=>(b.id===x.pin)-(a.id===x.pin)).map(k=>({id:k.id,nick:B.nicks[k.o]||k.nick,adm:!!k.adm,mem:!!k.mem,ipt:k.mem||k.adm?"":(k.oi||"").slice(0,6),par:k.par||0,rt:k.par?((x.cmts.find(y=>y.id===k.par)||{}).nick&&(B.nicks[(x.cmts.find(y=>y.id===k.par)).o]||x.cmts.find(y=>y.id===k.par).nick)):"",au:!!k.o&&k.o===x.o,pin:k.id===x.pin,text:k.text,t:k.t,can:ad||(!!me&&k.o===me)}))})})}
         if(!act&&req.method==="PATCH"){if(!can)return send(res,403,{error:"수정 권한이 없어요"});
           const d=await json(req,1e5),t=clean1(d.title,100).trim(),tx=clean1(d.text,20000).trim();
           if(!t||!tx)return send(res,400,{error:"제목과 내용을 입력하세요"});
