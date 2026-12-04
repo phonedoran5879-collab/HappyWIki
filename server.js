@@ -43,9 +43,9 @@ async function load(){
     let got=false;
     if(BACKUP){const t=await restoreBackup();if(t){db=JSON.parse(t);got=true;bLast=t;console.log("GitHub 백업에서 복원했어요 (문서 "+Object.keys(db.pages||{}).length+"개)")}}
     if(!got){try{db=JSON.parse(fs.readFileSync(DBF,"utf8"))}catch{}}}
-  db.settings=db.settings||{name:"행복한 서버 위키"};db.pending=db.pending||[];db.tokens=db.tokens||[];
+  db.settings=db.settings||{name:"행복한 서버 위키"};db.pending=db.pending||[];db.tokens=db.tokens||[];db.users=db.users||{};
   db.board=db.board||{};db.board.posts=db.board.posts||{};db.board.winners=db.board.winners||{};db.board.seq=db.board.seq||0;db.board.nicks=db.board.nicks||{};
-  if(!db.settings.salt)db.settings.salt=crypto.randomBytes(8).toString("hex");
+  if(!db.settings.salt)db.settings.salt=crypto.randomBytes(8).toString("hex");if(!db.settings.skey)db.settings.skey=crypto.randomBytes(24).toString("hex");
   ADMIN_PW=process.env.ADMIN_PASSWORD||(db.settings.adminPw=db.settings.adminPw||crypto.randomBytes(4).toString("hex"))}
 const flush=()=>{const s=JSON.stringify(db);if(REMOTE)return rcmd(["SET","wiki:db",s]);return new Promise(ok=>fs.writeFile(DBF+".tmp",s,e=>{if(!e)fs.rename(DBF+".tmp",DBF,()=>ok());else ok()}))};
 let tm,ver=1,saving=Promise.resolve();
@@ -62,6 +62,14 @@ const send=(res,code,obj)=>{res.writeHead(code,{"Content-Type":"application/json
 const str=(v,n)=>String(v==null?"":v).slice(0,n);
 const isAdmin=req=>!!req.headers["x-admin"]&&db.tokens.includes(req.headers["x-admin"]);
 const cid=req=>str(req.headers["x-client"],40);
+const b64u=b=>Buffer.from(b).toString("base64url"),SESS=60*864e5;
+const sig=(u,iat)=>crypto.createHmac("sha256",db.settings.skey).update(u.id+"|"+iat+"|"+(u.pv||0)).digest("base64url");
+const mkTok=u=>{const iat=Date.now();return b64u(u.id+"|"+iat)+"."+sig(u,iat)};
+function userOf(req){const t=str(req.headers["x-user"],200),i=t.indexOf(".");if(i<1)return null;let p;try{p=Buffer.from(t.slice(0,i),"base64url").toString().split("|")}catch(e){return null}
+  const u=db.users[p[0]],iat=+p[1];if(!u||!(iat>Date.now()-SESS))return null;const a=Buffer.from(t.slice(i+1)),b=Buffer.from(sig(u,iat));return a.length===b.length&&crypto.timingSafeEqual(a,b)?u:null}
+const pwHash=(pw,salt)=>crypto.scryptSync(String(pw),salt,32).toString("hex");
+const pwOk=(u,pw)=>{const a=Buffer.from(pwHash(pw,u.salt)),b=Buffer.from(u.hash);return a.length===b.length&&crypto.timingSafeEqual(a,b)};
+const pubUser=u=>u?{id:u.id,nick:u.nick}:null;
 const fails={};
 function addPending(req,p){const c=cid(req),now=Date.now(),i=db.pending.findIndex(x=>x.cid===c&&x.type===p.type&&x.pageId===p.pageId);
   if(i>=0)Object.assign(db.pending[i],p,{t:now});else db.pending.push(Object.assign({id:crypto.randomBytes(5).toString("hex"),cid:c,t:now},p));
@@ -82,6 +90,10 @@ const KST=9*36e5,mkey=t=>new Date(t+KST).toISOString().slice(0,7);
 let bver=1,wMemo="";
 const hsh=x=>crypto.createHash("sha256").update((db.settings.salt||"")+x).digest("hex").slice(0,16);
 const ipOf=req=>str(req.headers["cf-connecting-ip"]||req.headers["x-forwarded-for"]||req.socket.remoteAddress,80).split(",")[0].trim();
+function claim(c,u){if(!c)return;const old=hsh("c"+c),nu=hsh("u"+u.id),B=db.board;if(old===nu)return;let ch=false;
+  for(const p of Object.values(B.posts)){if(p.o===old){p.o=nu;ch=true}for(const k of p.cmts)if(k.o===old){k.o=nu;ch=true}
+    const dup=p.likes.some(l=>l[0]===nu);p.likes=p.likes.filter(l=>l[0]!==old||!dup);for(const l of p.likes)if(l[0]===old){l[0]=nu;ch=true}}
+  delete B.nicks[old];B.nicks[nu]=u.nick;if(ch)bver++;persist()}
 const lastHit=new Map(),viewSeen=new Map();
 function tooSoon(k,ms){const n=Date.now(),l=lastHit.get(k)||0;if(n-l<ms)return true;lastHit.set(k,n);if(lastHit.size>8000)for(const[a,b]of lastHit)if(n-b>6e4)lastHit.delete(a);return false}
 const clean1=(v,n)=>str(v,n).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,"");
@@ -114,7 +126,7 @@ const server=http.createServer(async(req,res)=>{
       res.writeHead(200,h);return fs.createReadStream(fp).on("error",()=>res.end()).pipe(res)}
     if(p==="/api/state"){const q=+new URL(req.url,"http://x").searchParams.get("v"),c=cid(req);res.setHeader("Cache-Control","no-store");
       if(q===ver)return send(res,200,{ver,bver,admin:ad});
-      return send(res,200,{ver,bver,admin:ad,pages:list(),name:db.settings.name,pending:ad?db.pending.map(({cid,...r})=>r):[],mine:ad?[]:db.pending.filter(x=>x.cid===c).map(({cid,...r})=>r)})}
+      return send(res,200,{ver,bver,admin:ad,pages:list(),name:db.settings.name,nl:!!db.settings.needLogin,pending:ad?db.pending.map(({cid,...r})=>r):[],mine:ad?[]:db.pending.filter(x=>x.cid===c).map(({cid,...r})=>r)})}
     if(p==="/api/login"&&req.method==="POST"){
       const ip=str(req.headers["cf-connecting-ip"]||req.headers["x-forwarded-for"]||req.socket.remoteAddress,80).split(",")[0],f=fails[ip]||{n:0,t:0};
       if(Date.now()-f.t>6e5)f.n=0;if(f.n>=5)return send(res,429,{error:"later"});
@@ -127,15 +139,44 @@ const server=http.createServer(async(req,res)=>{
       const n=crypto.randomBytes(8).toString("hex")+ext,buf=await body(req,REMOTE?6e6:15e6);
       if(REMOTE)await rcmd(["SET","wiki:img:"+n,buf.toString("base64")]);else{fs.writeFileSync(path.join(UP,n),buf);if(BACKUP){imgQ.push({n,buf});kick()}}
       return send(res,200,{url:"/uploads/"+n})}
+    if(p==="/api/signup"&&req.method==="POST"){
+      const d=await json(req,2e3),id=str(d.id,20).trim().toLowerCase(),pw=str(d.pw,80),nick=clean1(d.nick,12).trim(),c=cid(req),ip=ipOf(req);
+      if(!/^[a-z0-9_]{3,16}$/.test(id))return send(res,400,{error:"아이디는 영문 소문자·숫자·_ 3~16자로 만들어 주세요"});
+      if(pw.length<6)return send(res,400,{error:"비밀번호는 6자 이상으로 해 주세요"});
+      if(nick.length<2)return send(res,400,{error:"닉네임은 2자 이상 12자 이하로 해 주세요"});
+      if(!ad&&/관리자|운영자|admin|👑/i.test(nick))return send(res,400,{error:"사용할 수 없는 닉네임이에요"});
+      if(db.users[id])return send(res,409,{error:"이미 있는 아이디예요"});
+      if(Object.values(db.users).some(u=>u.nick.toLowerCase()===nick.toLowerCase()))return send(res,409,{error:"이미 쓰고 있는 닉네임이에요"});
+      if(Object.keys(db.users).length>=5000)return send(res,400,{error:"가입자가 너무 많아요"});
+      if(tooSoon("su"+ip,15000))return send(res,429,{error:"잠시 후 다시 시도하세요"});
+      const salt=crypto.randomBytes(12).toString("hex"),u=db.users[id]={id,salt,hash:pwHash(pw,salt),nick,t:Date.now(),pv:0};
+      claim(c,u);persist();return send(res,200,{token:mkTok(u),user:pubUser(u)})}
+    if(p==="/api/ulogin"&&req.method==="POST"){
+      const ip="u"+ipOf(req),f=fails[ip]||{n:0,t:0};if(Date.now()-f.t>6e5)f.n=0;if(f.n>=8)return send(res,429,{error:"시도 횟수가 너무 많아요. 잠시 후 다시 해 주세요"});
+      const d=await json(req,2e3),u=db.users[str(d.id,20).trim().toLowerCase()];
+      if(!u||!pwOk(u,d.pw||"")){f.n++;f.t=Date.now();fails[ip]=f;return send(res,401,{error:"아이디 또는 비밀번호가 틀렸어요"})}
+      claim(cid(req),u);return send(res,200,{token:mkTok(u),user:pubUser(u)})}
+    if(p==="/api/me"&&req.method==="GET"){return send(res,200,{user:pubUser(userOf(req)),needLogin:!!db.settings.needLogin})}
+    if(p==="/api/me/nick"&&req.method==="POST"){const u=userOf(req);if(!u)return send(res,401,{error:"로그인이 필요해요"});
+      const nick=clean1((await json(req,1e3)).nick,12).trim();if(nick.length<2)return send(res,400,{error:"닉네임은 2자 이상 12자 이하로 해 주세요"});
+      if(!ad&&/관리자|운영자|admin|👑/i.test(nick))return send(res,400,{error:"사용할 수 없는 닉네임이에요"});
+      if(Object.values(db.users).some(x=>x!==u&&x.nick.toLowerCase()===nick.toLowerCase()))return send(res,409,{error:"이미 쓰고 있는 닉네임이에요"});
+      u.nick=nick;db.board.nicks[hsh("u"+u.id)]=nick;bver++;persist();return send(res,200,{user:pubUser(u)})}
+    if(p==="/api/me/pw"&&req.method==="POST"){const u=userOf(req);if(!u)return send(res,401,{error:"로그인이 필요해요"});
+      const d=await json(req,1e3),pw=str(d.pw,80);if(pw.length<6)return send(res,400,{error:"새 비밀번호는 6자 이상으로 해 주세요"});
+      if(!pwOk(u,d.old||""))return send(res,403,{error:"현재 비밀번호가 틀렸어요"});
+      u.salt=crypto.randomBytes(12).toString("hex");u.hash=pwHash(pw,u.salt);u.pv=(u.pv||0)+1;persist();return send(res,200,{token:mkTok(u)})}
+    if(p==="/api/settings/login"&&req.method==="POST"){if(!ad)return send(res,401,{});db.settings.needLogin=!!(await json(req,500)).on;persist();ver++;return send(res,200,{needLogin:db.settings.needLogin})}
     if(p==="/api/settings"&&req.method==="PUT"){const n=str((await json(req,1e4)).name,40).trim();if(!n)return send(res,400,{error:"empty"});
       if(ad){db.settings.name=n;persist();ver++;return send(res,200,{name:n})}
       addPending(req,{type:"name",name:n});return send(res,202,{pending:true})}
     if(p.startsWith("/api/board/")){
-      const B=db.board,c=cid(req),me=c?hsh("c"+c):"",ip=hsh("i"+ipOf(req)),sub=p.slice(11),u=new URL(req.url,"http://x").searchParams;
+      const B=db.board,c=cid(req),user=userOf(req),me=user?hsh("u"+user.id):c?hsh("c"+c):"",ip=hsh("i"+ipOf(req)),sub=p.slice(11),u=new URL(req.url,"http://x").searchParams;
       ensureWinners();const wn=winNos();
       const nk=x=>B.nicks[x.o]||x.nick,cnt=(x,t)=>x.likes.filter(l=>(l[3]||"m")===t).length,score=x=>cnt(x,"m")-cnt(x,"b")-2*cnt(x,"r");
       const item=x=>({no:x.no,title:x.title,nick:nk(x),adm:!!x.adm,t:x.t,views:x.views||0,likes:score(x),m:cnt(x,"m"),b:cnt(x,"b"),r:cnt(x,"r"),cmt:x.cmts.length,notice:!!x.notice,img:x.text.includes("[img:"),crown:wn[x.no]||[]});
-      const nickOf=v=>clean1(v,12).trim()||"ㅇㅇ",badNick=n=>!ad&&/관리자|운영자|admin|👑/i.test(n);
+      const needL=()=>db.settings.needLogin&&!user&&!ad,LOGIN_ERR={error:"로그인이 필요해요. 오른쪽 위 '로그인'을 눌러 주세요",login:true};
+      const nickOf=v=>user?user.nick:clean1(v,12).trim()||"ㅇㅇ",badNick=n=>!ad&&!user&&/관리자|운영자|admin|👑/i.test(n);
       if(sub==="list"&&req.method==="GET"){
         const q=str(u.get("q"),60).trim().toLowerCase(),sort=u.get("sort")==="best"?"best":"new",pg=Math.max(1,parseInt(u.get("page"))||1),PER=20;
         let all=Object.values(B.posts);
@@ -154,6 +195,7 @@ const server=http.createServer(async(req,res)=>{
         if(tooSoon("n"+me,1500))return send(res,429,{error:"잠시 후 다시 시도하세요"});
         if(B.nicks[me]!==n){B.nicks[me]=n;bver++;persist()}return send(res,200,{nick:n})}
       if(sub==="post"&&req.method==="POST"){
+        if(needL())return send(res,401,LOGIN_ERR);
         if(!c)return send(res,400,{error:"잘못된 요청이에요"});
         const d=await json(req,1e5),t=clean1(d.title,100).trim(),tx=clean1(d.text,20000).trim(),nick=nickOf(d.nick);
         if(!t||!tx)return send(res,400,{error:"제목과 내용을 입력하세요"});
@@ -175,6 +217,7 @@ const server=http.createServer(async(req,res)=>{
           x.title=t;x.text=tx;if(ad&&d.notice!==undefined)x.notice=!!d.notice;x.edited=Date.now();bver++;persist();return send(res,200,{no:x.no})}
         if(!act&&req.method==="DELETE"){if(!can)return send(res,403,{error:"삭제 권한이 없어요"});delete B.posts[x.no];bver++;persist();return send(res,200,{})}
         if(act==="like"&&req.method==="POST"){
+          if(needL())return send(res,401,LOGIN_ERR);
           if(!c)return send(res,400,{error:"잘못된 요청이에요"});
           if(x.o===me)return send(res,403,{error:"내 글에는 투표할 수 없어요"});
           const d=await json(req,500).catch(()=>({})),ty=["m","b","r"].includes(d.type)?d.type:"m";
@@ -184,6 +227,7 @@ const server=http.createServer(async(req,res)=>{
           else{if(x.likes.filter(l=>l[1]===ip).length>=3)return send(res,429,{error:"같은 네트워크에서 투표가 너무 많아요"});x.likes.push([me,ip,Date.now(),ty])}
           bver++;persist();return send(res,200,{})}
         if(act==="comment"&&req.method==="POST"){
+          if(needL())return send(res,401,LOGIN_ERR);
           if(!c)return send(res,400,{error:"잘못된 요청이에요"});
           const d=await json(req,2e4),tx=clean1(d.text,560).trim(),nick=nickOf(d.nick);
           if(!tx)return send(res,400,{error:"댓글 내용을 입력하세요"});
