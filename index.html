@@ -180,6 +180,9 @@ document.addEventListener("click",function(e){var t=e.target,b;
  if(b=t.closest("[data-h]")){e.preventDefault();var h=$(b.dataset.h);h&&h.scrollIntoView({behavior:"smooth",block:"start"});return}
  if(b=t.closest("[data-edit]")){edit();return}
  if(b=t.closest("[data-mk]")){newPage(b.dataset.mk);return}
+ if(t.id==="apall"||t.id==="rjall"){var all=t.id==="apall";
+  if(!confirm(all?"대기 중인 요청 "+pend.length+"건을 모두 허가할까요? 문서가 바로 반영돼요.":"대기 중인 요청 "+pend.length+"건을 모두 거절할까요?"))return;
+  t.disabled=true;api("POST","/api/pending/all/"+(all?"approve":"reject")).then(function(r){pend=[];lastCount=0;ver=0;updAdm();panel();if(r.skipped)alert(r.ok+"건 처리, "+r.skipped+"건은 건너뛰었어요(같은 제목의 문서가 이미 있거나 원본이 삭제됨). 남은 요청을 확인하세요.")}).catch(function(){t.disabled=false;alert("처리하지 못했어요. 다시 시도해 주세요.")});return}
  if(b=t.closest("[data-ap],[data-rj]")){var ap=!!b.dataset.ap,pid=b.dataset.ap||b.dataset.rj;b.disabled=true;
   api("POST","/api/pending/"+pid+"/"+(ap?"approve":"reject")).then(function(){pend=pend.filter(function(q){return q.id!==pid});lastCount=pend.length;ver=0;updAdm();panel()}).catch(function(){b.disabled=false;alert("처리하지 못했어요. 같은 제목의 문서가 이미 있거나 원본 문서가 삭제됐을 수 있어요.")});return}
  if(b=t.closest("[data-col]")){var ed=$("ed");if(ed){ed.focus();document.execCommand("styleWithCSS",false,true);document.execCommand("foreColor",false,b.dataset.col);document.execCommand("styleWithCSS",false,false);later()}return}
@@ -224,7 +227,7 @@ function merge(list){var r=list.map(function(p){return Object.assign({},p)});
 function updAdm(){var b=$("adm");b.textContent=isAdmin?"🔔 "+pend.length:"🔑 관리자";b.className="hb"+(isAdmin&&pend.length?" al":"");document.title=pfx()+document.title.replace(/^\(\d+\) /,"")}
 function notify(n){try{if("Notification" in window&&Notification.permission==="granted")new Notification(SITE,{body:"새 승인 요청 "+n+"건이 도착했어요"})}catch(e){}}
 function panel(){dg.dataset.k="pend";dg.style.maxWidth="640px";var L={create:"새 문서",edit:"수정",delete:"삭제",name:"위키 이름"};
- dg.innerHTML='<h3 style="margin-top:0">🔔 승인 요청 ('+pend.length+')</h3>'+(pend.length?pend.slice().sort(function(a,b){return b.t-a.t}).map(function(q){
+ dg.innerHTML='<h3 style="margin-top:0">🔔 승인 요청 ('+pend.length+')</h3>'+(pend.length>1?'<div class="row" style="margin-top:0"><button class="btn pri" id="apall">✅ 모두 허가 ('+pend.length+')</button><button class="btn dng" id="rjall">❌ 모두 거절</button></div>':'')+(pend.length?pend.slice().sort(function(a,b){return b.t-a.t}).map(function(q){
   var bd=q.type==="name"?'<div>새 이름: <b>'+esc(q.name)+"</b></div>":q.type==="delete"?'<div class="st">이 문서를 삭제하려고 해요.</div>':'<details><summary class="st">'+esc((plain(q.html)||"(내용 없음)").slice(0,120))+' … 전체 보기</summary><div class="doc" style="border:1px solid var(--bd);padding:8px;margin-top:6px;max-height:260px;overflow:auto">'+clean(q.html)+"</div></details>";
   return'<div class="pq"><div class="row" style="margin:0"><b><span class="tag">'+L[q.type]+"</span> "+esc(q.title||"")+(q.oldTitle&&q.oldTitle!==q.title?' <span class="st">(← '+esc(q.oldTitle)+")</span>":"")+'</b><span class="sp"></span><span class="st">'+fmt(q.t)+"</span></div>"+bd+'<div class="row"><button class="btn pri" data-ap="'+q.id+'">✅ 허가</button><button class="btn dng" data-rj="'+q.id+'">❌ 거절</button></div></div>'}).join(""):'<p class="st">대기 중인 요청이 없어요.</p>')+'<div class="row"><button class="btn" id="lo">로그아웃</button><span class="sp"></span><button class="btn" id="cl">닫기</button></div>';
  if(!dg.open)dg.showModal()}

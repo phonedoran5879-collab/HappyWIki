@@ -65,6 +65,14 @@ function addPending(req,p){const c=cid(req),now=Date.now(),i=db.pending.findInde
 function applyPage(id,d){const old=db.pages[id],now=Date.now(),n=Object.assign({},old||{created:now});
   if(d.title!==undefined)n.title=str(d.title,200);if(d.html!==undefined)n.html=str(d.html,1e6);n.updated=now;
   if(n.title===undefined)n.title="새 문서";if(n.html===undefined)n.html="";db.pages[id]=n}
+function approveItem(q){
+  if(q.type==="name"){db.settings.name=q.name;return null}
+  if(q.type==="delete"){delete db.pages[q.pageId];delete db.revs[q.pageId];db.pending=db.pending.filter(x=>x.pageId!==q.pageId||x.id===q.id);return null}
+  if(taken(q.pageId,q.title))return "title";
+  if(q.type==="edit"&&!db.pages[q.pageId])return "gone";
+  const old=db.pages[q.pageId];
+  if(old){const r=db.revs[q.pageId]=db.revs[q.pageId]||[];r.unshift({id:String(Date.now()),title:old.title,html:old.html,t:Date.now()});r.length=Math.min(r.length,30)}
+  applyPage(q.pageId,q);return null}
 const taken=(id,t)=>Object.entries(db.pages).some(([k,p])=>k!==id&&(p.title||"").trim().toLowerCase()===String(t).trim().toLowerCase());
 const server=http.createServer(async(req,res)=>{
   try{
@@ -101,17 +109,17 @@ const server=http.createServer(async(req,res)=>{
     if(p==="/api/settings"&&req.method==="PUT"){const n=str((await json(req,1e4)).name,40).trim();if(!n)return send(res,400,{error:"empty"});
       if(ad){db.settings.name=n;persist();ver++;return send(res,200,{name:n})}
       addPending(req,{type:"name",name:n});return send(res,202,{pending:true})}
-    let m=p.match(/^\/api\/pending\/([a-f0-9]{1,20})\/(approve|reject)$/);
+    let m=p.match(/^\/api\/pending\/all\/(approve|reject)$/);
+    if(m&&req.method==="POST"){if(!ad)return send(res,401,{});
+      const items=db.pending.slice().sort((a,b)=>a.t-b.t);let ok=0,skipped=0;
+      for(const q of items){if(!db.pending.some(x=>x.id===q.id))continue;
+        if(m[1]==="approve"){const e=approveItem(q);if(e){skipped++;continue}}
+        db.pending=db.pending.filter(x=>x.id!==q.id);ok++}
+      persist();ver++;return send(res,200,{ok,skipped})}
+    m=p.match(/^\/api\/pending\/([a-f0-9]{1,20})\/(approve|reject)$/);
     if(m&&req.method==="POST"){if(!ad)return send(res,401,{});
       const i=db.pending.findIndex(x=>x.id===m[1]);if(i<0)return send(res,404,{});const q=db.pending[i];
-      if(m[2]==="approve"){
-        if(q.type==="name")db.settings.name=q.name;
-        else if(q.type==="delete"){delete db.pages[q.pageId];delete db.revs[q.pageId];db.pending=db.pending.filter(x=>x.pageId!==q.pageId||x.id===q.id)}
-        else{if(taken(q.pageId,q.title))return send(res,409,{error:"title"});
-          if(q.type==="edit"&&!db.pages[q.pageId])return send(res,404,{error:"gone"});
-          const old=db.pages[q.pageId];
-          if(old){const r=db.revs[q.pageId]=db.revs[q.pageId]||[];r.unshift({id:String(Date.now()),title:old.title,html:old.html,t:Date.now()});r.length=Math.min(r.length,30)}
-          applyPage(q.pageId,q)}}
+      if(m[2]==="approve"){const e=approveItem(q);if(e)return send(res,e==="gone"?404:409,{error:e})}
       db.pending=db.pending.filter(x=>x.id!==q.id);persist();ver++;return send(res,200,{})}
     m=p.match(/^\/api\/pages\/([A-Za-z0-9-]{1,40})$/);
     if(m){const id=m[1],c=cid(req),old=db.pages[id],pc=db.pending.find(x=>x.type==="create"&&x.pageId===id&&x.cid===c);
