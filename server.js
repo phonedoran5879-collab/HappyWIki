@@ -85,8 +85,9 @@ const ipOf=req=>str(req.headers["cf-connecting-ip"]||req.headers["x-forwarded-fo
 const lastHit=new Map(),viewSeen=new Map();
 function tooSoon(k,ms){const n=Date.now(),l=lastHit.get(k)||0;if(n-l<ms)return true;lastHit.set(k,n);if(lastHit.size>8000)for(const[a,b]of lastHit)if(n-b>6e4)lastHit.delete(a);return false}
 const clean1=(v,n)=>str(v,n).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,"");
+const W={m:1,b:-1,r:-2};
 function monthRank(key){const out=[];
-  for(const p of Object.values(db.board.posts)){const vs=p.likes.filter(l=>mkey(l[2])===key);const n=vs.reduce((a,l)=>a+(l[3]==="r"?-1:1),0);if(n>0)out.push({p,n,reach:Math.max(...vs.map(l=>l[2]))})}
+  for(const p of Object.values(db.board.posts)){const vs=p.likes.filter(l=>mkey(l[2])===key);const n=vs.reduce((a,l)=>a+W[l[3]||"m"],0);if(n>0)out.push({p,n,reach:Math.max(...vs.map(l=>l[2]))})}
   return out.sort((a,b)=>b.n-a.n||a.reach-b.reach)}
 function ensureWinners(){const B=db.board,cur=mkey(Date.now()),memo=bver+":"+cur;if(memo===wMemo)return;wMemo=memo;
   const keys=new Set();for(const p of Object.values(B.posts))for(const l of p.likes)keys.add(mkey(l[2]));
@@ -132,7 +133,7 @@ const server=http.createServer(async(req,res)=>{
     if(p.startsWith("/api/board/")){
       const B=db.board,c=cid(req),me=c?hsh("c"+c):"",ip=hsh("i"+ipOf(req)),sub=p.slice(11),u=new URL(req.url,"http://x").searchParams;
       ensureWinners();const wn=winNos();
-      const nk=x=>B.nicks[x.o]||x.nick,cnt=(x,t)=>x.likes.filter(l=>(l[3]||"m")===t).length,score=x=>x.likes.length-2*cnt(x,"r");
+      const nk=x=>B.nicks[x.o]||x.nick,cnt=(x,t)=>x.likes.filter(l=>(l[3]||"m")===t).length,score=x=>cnt(x,"m")-cnt(x,"b")-2*cnt(x,"r");
       const item=x=>({no:x.no,title:x.title,nick:nk(x),adm:!!x.adm,t:x.t,views:x.views||0,likes:score(x),m:cnt(x,"m"),b:cnt(x,"b"),r:cnt(x,"r"),cmt:x.cmts.length,notice:!!x.notice,img:x.text.includes("[img:"),crown:wn[x.no]||[]});
       const nickOf=v=>clean1(v,12).trim()||"ㅇㅇ",badNick=n=>!ad&&/관리자|운영자|admin|👑/i.test(n);
       if(sub==="list"&&req.method==="GET"){
